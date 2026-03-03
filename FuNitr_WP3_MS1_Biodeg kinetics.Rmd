@@ -1,0 +1,260 @@
+---
+title: "FuNitr_WP3_MS1"
+output: html_document
+date: "2026-03-02"
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r packages}
+#install.packages("mkin")
+#install.packages("Rtools")
+library("dplyr") #to revalue column name
+library("mkin")
+```
+
+```{r load data and fix}
+dx_o <- read.table("260302_NO2_soil_data2.txt", sep = "\t", header = TRUE)
+dx_o$date <- as.Date(dx_o$date,format = "%d/%m/%Y")
+
+dx_o$time <- as.numeric(dx_o$date - min(dx_o$date)) #from date to time column
+
+dx_o$value[dx_o$value == 0] <- 0.001 #to replace zeroes. Probably not necessary
+
+#remove controls
+dx_p <- subset(dx_o, Group =="Control")
+dx_pc <- dx_p[!is.na(dx_p$value), ]
+
+dx_pc <- rename(dx_pc, system = Oxygen)
+dx_pc$value <- as.numeric(dx_pc$value)
+
+```
+
+
+```{r MEANO2}
+#1) try all data together and split
+
+#try first with MEANO2 aerobic
+mod_multi_parents1 <- mkinmod(
+  MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  #AMPNO2 = mkinsub("SFO"),
+  #PzNO2 = mkinsub("SFO")
+  # Add more parents as needed, all without metabolites
+)
+
+
+# Split by system
+dx_1 <- subset(dx_pc, name== "MEANO2")
+
+dat_aero <- subset(dx_1, system == "Aerob") #select df for the compound of interes
+dat_ana  <- subset(dx_1, system == "Anaerob")
+
+# Ensure each has data for both parents
+table(dat_aero$observed)
+table(dat_ana$observed)
+
+# Fit the same model to each dataset separately
+fits1 <- mmkin(
+  list(mod_multi_parents1),                   # the model
+  list(aerobic = dat_aero, anaerobic = dat_ana),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fits1
+summary(fits1)
+plot(fits1)
+```
+
+
+```{r AMPNO2}
+#1) try all data together and split
+
+#try first with MEANO2 aerobic
+mod_multi_parents2 <- mkinmod(
+  #MEANO2 = mkinsub("HS"), #MEANO2 må ha en annen modell
+  AMPNO2 = mkinsub("HS")
+  #PzNO2 = mkinsub("SFO")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+#dx_1 <- subset(dx_p, name== "MEANO2")
+dx_2 <- subset(dx_pc, name== "AMPNO2")
+#dx_3 <- subset(dx_p, name== "PzNO2")
+
+dat_aero <- subset(dx_2, system == "Aerob") #select df for the compound of interes
+dat_ana  <- subset(dx_2, system == "Anaerob")
+
+# Ensure each has data for both parents
+table(dat_aero$observed)
+table(dat_ana$observed)
+
+# Fit the same model to each dataset separately
+fits2 <- mmkin(
+  list(mod_multi_parents2),                   # the model
+  list(aerobic = dat_aero, anaerobic = dat_ana),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fits2
+summary(fits2)
+plot(fits2)
+
+
+```
+
+
+```{r PzNO2}
+#1) try all data together and split
+
+#try first with MEANO2 aerobic
+mod_multi_parents3 <- mkinmod(
+  #MEANO2 = mkinsub("HS"), #MEANO2 må ha en annen modell
+  #AMPNO2 = mkinsub("SFO"),
+  PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+#dx_1 <- subset(dx_p, name== "MEANO2")
+#dx_2 <- subset(dx_p, name== "AMPNO2")
+dx_3 <- subset(dx_pc, name== "PzNO2")
+
+dat_aero <- subset(dx_3, system == "Aerob") #select df for the compound of interes
+dat_ana  <- subset(dx_3, system == "Anaerob")
+
+# Ensure each has data for both parents
+table(dat_aero$observed)
+table(dat_ana$observed)
+
+# Fit the same model to each dataset separately
+fits3 <- mmkin(
+  list(mod_multi_parents3),                   # the model
+  list(aerobic = dat_aero, anaerobic = dat_ana),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fits3
+summary(fits3)
+plot(fits3)
+
+```
+
+```{r extract outpu}
+
+# extract mkinfit objects
+fit_aero <- fits3[[1, "aerobic"]]
+fit_ana  <- fits3[[1, "anaerobic"]]
+
+# get ALL fitted parameters
+params_aero <- parms(fit_aero)
+params_ana  <- parms(fit_ana)
+
+# print them
+params_aero
+params_ana
+
+# extract lag phase (HS models)
+lag_aero <- params_aero["tb"]
+lag_ana  <- params_ana["tb"]
+
+lag_aero
+lag_ana
+
+```
+
+
+
+
+```{r separate by group variable}
+# 2) Try only meano2 and aerobic. This is working very well!
+dx_simple <- subset(dx_p, name =="MEANO2" & system == "Aerob")
+
+obs <- dx_simple[, c("name", "time", "value", "replicate")]
+
+#dx_simple$value <- as.numeric(dx_simple$value)
+
+m_SFO <- mkinmod(MEANO2 = mkinsub("SFO"))
+
+fit_aero <- mkinfit(
+  m_SFO,
+  obs,
+  quiet = TRUE
+)
+
+
+summary(fit_aero)
+plot(fit_aero)
+
+
+
+```
+Remember that the MEANO2 values have not been correted for the precursor Mw
+
+
+```{r}
+library(mkin)
+fit <- mkinfit("SFO", dx_o)
+plot(fit)
+```
+
+
+
+```{r}
+library("mkin", quietly = TRUE)
+# Define the kinetic model
+m_SFO_SFO_SFO <- mkinmod(parent = mkinsub("SFO", "M1"),
+                         M1 = mkinsub("SFO", "M2"),
+                         M2 = mkinsub("SFO"),
+                         use_of_ff = "max", quiet = TRUE)
+
+
+# Produce model predictions using some arbitrary parameters
+sampling_times = c(0, 1, 3, 7, 14, 28, 60, 90, 120)
+d_SFO_SFO_SFO <- mkinpredict(m_SFO_SFO_SFO,
+  c(k_parent = 0.03,
+    f_parent_to_M1 = 0.5, k_M1 = log(2)/100,
+    f_M1_to_M2 = 0.9, k_M2 = log(2)/50),
+  c(parent = 100, M1 = 0, M2 = 0),
+  sampling_times)
+
+# Generate a dataset by adding normally distributed errors with
+# standard deviation 3, for two replicates at each sampling time
+d_SFO_SFO_SFO_err <- add_err(d_SFO_SFO_SFO, reps = 2,
+                             sdfunc = function(x) 3,
+                             n = 1, seed = 123456789 )
+
+# Fit the model to the dataset
+f_SFO_SFO_SFO <- mkinfit(m_SFO_SFO_SFO, d_SFO_SFO_SFO_err[[1]], quiet = TRUE)
+
+# Plot the results separately for parent and metabolites
+plot_sep(f_SFO_SFO_SFO, lpos = c("topright", "bottomright", "bottomright"))
+```
+
+
+```{r}
+#install.packages("tidyverse")
+
+library(ggplot2)
+library(magrittr)
+#library(plyr)
+library(dplyr)
+library(scales)
+library(lubridate)
+library(anytime) 
+library(tidyr)
+library(pastecs)
+library(ggpubr)
+library(rstatix)
+library(Hmisc)
+library("PerformanceAnalytics")
+library(tidyverse)
+```
+
