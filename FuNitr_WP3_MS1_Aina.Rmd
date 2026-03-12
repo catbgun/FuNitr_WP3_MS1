@@ -1,0 +1,611 @@
+---
+title: "FuNitr_WP3_MS1_Aina"
+output: html_document
+date: "2026-03-12"
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r packages}
+#install.packages("mkin")
+#install.packages("Rtools")
+library("dplyr") #to revalue column name
+library("mkin")
+library("plyr")
+```
+
+Here, the time component is in days
+```{r load data and fix}
+dx_A <- read.table("Copy of data to FOCUS.txt", sep = "\t", header = TRUE)
+dx_A$value[dx_A$value == 0] <- 0.001 #to replace zeroes. Probably not necessary
+dx_A$name <- revalue(dx_A$name, c("AMP" = "AMPNO2", "NIPZ" = "PzNO2", "MEA"="MEANO2")) ##rename nitramines
+dx_A$time = as.numeric(dx_A$day)
+dx_A$ExpNo <- as.character(dx_A$ExpNo)
+```
+Experiment 1
+- Matrix: Water and water + sediment
+- 3 nitramines
+- biotic and abiotic control
+
+exp 1
+```{r Exp 1}
+#1) try first with simple exp
+dx_A1 <- subset(dx_A, ExpNo %in% c("2"))
+
+dx_A1$system <- paste(dx_A1$Group, dx_A1$Matrix, sep = "_") # for experiment 1, these are the focus parameters
+
+```
+
+MEANO2 - Exp 1
+```{r Exp 1 MEANO2}
+dx_A1M <- subset(dx_A1, name== "MEANO2")
+
+mod_MEA_parentsA1 <- mkinmod(
+  MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  #AMPNO2 = mkinsub("HS"),
+  #PzNO2 = mkinsub("HS")
+)
+
+A1_MEA_abiows <- subset(dx_A1M, system == "abiotic_water_sediment") #select df for the compound of interes
+A1_MEA_biows <- subset(dx_A1M, system == "biotic_water_sediment") #select df for the compound of interes
+A1_MEA_biow  <- subset(dx_A1M, system == "biotic_water" )
+
+# Ensure each has data for both parents
+table(A1_MEA_biow$observed)
+table(A1_MEA_biows$observed)
+table(A1_MEA_abiows$observed)
+
+# Fit the same model to each dataset separately
+fitsA1M <- mmkin(
+  list(mod_MEA_parentsA1),                   # the model
+  list(bioticw = A1_MEA_biow, bioticws = A1_MEA_biows, abioticws = A1_MEA_abiows),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA1M
+summary(fitsA1M)
+plot(fitsA1M)
+```
+
+AMPNO2 - Exp 1
+```{r}
+#try first with MEANO2 aerobic
+mod_AMP_parentsA1 <- mkinmod(
+  #MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  AMPNO2 = mkinsub("HS")
+  #PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dx_A1A <- subset(dx_A1, name== "AMPNO2")
+
+A1_AMP_abiows <- subset(dx_A1A, system == "abiotic_water_sediment") #select df for the compound of interes
+A1_AMP_biows <- subset(dx_A1A, system == "biotic_water_sediment") #select df for the compound of interes
+A1_AMP_biow  <- subset(dx_A1A, system == "biotic_water" )
+
+# Ensure each has data for both parents
+table(A1_AMP_biow$observed)
+table(A1_AMP_biows$observed)
+table(A1_AMP_abiows$observed)
+
+# Fit the same model to each dataset separately
+fitsA1A <- mmkin(
+  list(mod_AMP_parentsA1),                   # the model
+  list(bioticw = A1_AMP_biow, bioticws = A1_AMP_biows, abioticws = A1_AMP_abiows),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+
+# Inspect
+fitsA1A
+summary(fitsA1A)
+plot(fitsA1A)
+
+```
+
+PZNO2 - Exp 1
+```{r}
+#try first with MEANO2 aerobic
+mod_Pz_parentsA1 <- mkinmod(
+  #MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  #AMPNO2 = mkinsub("HS")
+  PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dxP_A1 <- subset(dx_A1, name== "PzNO2")
+
+A1_Pz_abiows <- subset(dxP_A1, system == "abiotic_water_sediment") #select df for the compound of interes
+A1_Pz_biows <- subset(dxP_A1, system == "biotic_water_sediment") #select df for the compound of interes
+A1_Pz_biow  <- subset(dxP_A1, system == "biotic_water" )
+
+# Ensure each has data for both parents
+table(A1_AMP_biow$observed)
+table(A1_AMP_biows$observed)
+table(A1_AMP_abiows$observed)
+
+# Fit the same model to each dataset separately
+fitsA1P <- mmkin(
+  list(mod_Pz_parentsA1),                   # the model
+  list(bioticw = A1_Pz_biow, bioticws = A1_Pz_biows, abioticws = A1_Pz_abiows),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA1P
+summary(fitsA1P)
+plot(fitsA1P)
+
+```
+
+Experiment 2 - effect from mixing
+```{r}
+dx_A2 <- subset(dx_A, ExpNo %in% c("3"))
+dx_A2$system <- paste(dx_A2$Group, dx_A2$mix, sep = "_") # for experiment 2, these are the focus parameters
+```
+MEANO2
+```{r}
+#MEANO2
+#try first with MEANO2 aerobic
+mod_MEA_parentsA2 <- mkinmod(
+  MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  #AMPNO2 = mkinsub("HS"),
+  #PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dx_A2M <- subset(dx_A2, name== "MEANO2")
+
+MEA_abiom <- subset(dx_A2M, system == "abiotic_mixed") #select df for the compound of interes
+MEA_biom <- subset(dx_A2M, system == "biotic_mixed") #select df for the compound of interes
+MEA_bios  <- subset(dx_A2M, system == "biotic_single" )
+
+# Ensure each has data for both parents
+table(MEA_abiom$observed)
+table(MEA_biom$observed)
+table(MEA_bios$observed)
+
+# Fit the same model to each dataset separately
+fitsA2M <- mmkin(
+  list(mod_MEA_parentsA2),                   # the model
+  list(abiotic_mixed = MEA_abiom, biotic_mixed = MEA_biom, biotic_single=MEA_bios),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA2M
+summary(fitsA2M)
+plot(fitsA2M)
+```
+
+Exp2 - AMPNO2
+```{r}
+mod_AMP_parentsA2 <- mkinmod(
+  #MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  AMPNO2 = mkinsub("HS")
+  #PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dx_A2A <- subset(dx_A2, name== "AMPNO2")
+
+AMP_abiom <- subset(dx_A2A, system == "abiotic_mixed") #select df for the compound of interes
+AMP_biom <- subset(dx_A2A, system == "biotic_mixed") #select df for the compound of interes
+AMP_bios  <- subset(dx_A2A, system == "biotic_single" )
+
+# Ensure each has data for both parents
+table(AMP_abiom$observed)
+table(AMP_biom$observed)
+table(AMP_bios$observed)
+
+# Fit the same model to each dataset separately
+fitsA2A <- mmkin(
+  list(mod_AMP_parentsA2),                   # the model
+  list(abiotic_mixed = AMP_abiom, biotic_mixed = AMP_biom, biotic_single=AMP_bios),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA2A
+summary(fitsA2A)
+plot(fitsA2A)
+```
+
+Exp2 - PzNO2
+```{r}
+mod_Pz_parentsA2 <- mkinmod(
+  #MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  #AMPNO2 = mkinsub("HS")
+  PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dx_A2P <- subset(dx_A2, name== "PzNO2")
+
+Pz_abiom <- subset(dx_A2P, system == "abiotic_mixed") #select df for the compound of interes
+Pz_biom <- subset(dx_A2P, system == "biotic_mixed") #select df for the compound of interes
+Pz_bios  <- subset(dx_A2P, system == "biotic_single" )
+
+# Ensure each has data for both parents
+table(Pz_abiom$observed)
+table(Pz_biom$observed)
+table(Pz_bios$observed)
+
+# Fit the same model to each dataset separately
+fitsA2P <- mmkin(
+  list(mod_Pz_parentsA2),                   # the model
+  list(abiotic_mixed = Pz_abiom, biotic_mixed = Pz_biom, biotic_single=Pz_bios),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA2P
+summary(fitsA2P)
+plot(fitsA2P)
+```
+
+Experiment 3 - adaption
+```{r}
+dx_A3 <- subset(dx_A, ExpNo %in% c("4"))
+dx_A3$system <- dx_A3$Factor
+```
+Exp 3 - MEANO2
+```{r}
+#MEANO2
+#try first with MEANO2 aerobic
+mod_MEA_parentsA3 <- mkinmod(
+  MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  #AMPNO2 = mkinsub("HS"),
+  #PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dx_A3M <- subset(dx_A3, name== "MEANO2")
+
+MEA_B3 <- subset(dx_A3M, system == "B3") #select df for the compound of interes
+MEA_B4 <- subset(dx_A3M, system == "B4") #select df for the compound of interes
+MEA_N3  <- subset(dx_A3M, system == "N3" )
+MEA_N4 <- subset(dx_A3M, system == "N4") #select df for the compound of interes
+MEA_NP3 <- subset(dx_A3M, system == "NP3") #select df for the compound of interes
+MEA_NP7  <- subset(dx_A3M, system == "NP7" )
+
+# Ensure each has data for both parents
+table(MEA_B3$observed)
+table(MEA_B4$observed)
+table(MEA_N3$observed)
+table(MEA_N4$observed)
+table(MEA_NP3$observed)
+table(MEA_NP7$observed)
+
+# Fit the same model to each dataset separately
+fitsA3M <- mmkin(
+  list(mod_MEA_parentsA2),                   # the model
+  list(Nonadapt3 = MEA_B3, Nonadapt4 = MEA_B4, Adapt3=MEA_N3, Adapt4=MEA_N4, AdaptP3=MEA_NP3, AdaptP7=MEA_NP7),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA3M
+summary(fitsA3M)
+plot(fitsA3M)
+```
+Exp 3 - AMPNO2
+```{r}
+#AMPNO2
+#try first with MEANO2 aerobic
+mod_AMP_parentsA3 <- mkinmod(
+  #MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  AMPNO2 = mkinsub("HS")
+  #PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dx_A3A <- subset(dx_A3, name== "AMPNO2")
+
+AMP_B3 <- subset(dx_A3A, system == "B3") #select df for the compound of interes
+AMP_B4 <- subset(dx_A3A, system == "B4") #select df for the compound of interes
+AMP_N3  <- subset(dx_A3A, system == "N3" )
+AMP_N4 <- subset(dx_A3A, system == "N4") #select df for the compound of interes
+AMP_NP3 <- subset(dx_A3A, system == "NP3") #select df for the compound of interes
+AMP_NP7  <- subset(dx_A3A, system == "NP7" )
+
+# Ensure each has data for both parents
+table(AMP_B3$observed)
+table(AMP_B4$observed)
+table(AMP_N3$observed)
+table(AMP_N4$observed)
+table(AMP_NP3$observed)
+table(AMP_NP7$observed)
+
+# Fit the same model to each dataset separately
+fitsA3A <- mmkin(
+  list(mod_AMP_parentsA3),                   # the model
+  list(Nonadapt3 = AMP_B3, Nonadapt4 = AMP_B4, Adapt3=AMP_N3, Adapt4=AMP_N4, AdaptP3=AMP_NP3, AdaptP7=AMP_NP7),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA3A
+summary(fitsA3A)
+plot(fitsA3A)
+```
+
+Exp3 - PZNO2
+```{r}
+#PzNO2
+mod_Pz_parentsA3 <- mkinmod(
+  #MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  #AMPNO2 = mkinsub("HS")
+  PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dx_A3P <- subset(dx_A3, name== "PzNO2")
+
+Pz_B3 <- subset(dx_A3P, system == "B3") #select df for the compound of interes
+Pz_B4 <- subset(dx_A3P, system == "B4") #select df for the compound of interes
+Pz_N3  <- subset(dx_A3P, system == "N3" )
+Pz_N4 <- subset(dx_A3P, system == "N4") #select df for the compound of interes
+Pz_NP3 <- subset(dx_A3P, system == "NP3") #select df for the compound of interes
+Pz_NP7  <- subset(dx_A3P, system == "NP7" )
+
+# Ensure each has data for both parents
+table(Pz_B3$observed)
+table(Pz_B4$observed)
+table(Pz_N3$observed)
+table(Pz_N4$observed)
+table(Pz_NP3$observed)
+table(Pz_NP7$observed)
+
+# Fit the same model to each dataset separately
+fitsA3P <- mmkin(
+  list(mod_Pz_parentsA3),                   # the model
+  list(Nonadapt3 = Pz_B3, Nonadapt4 = Pz_B4, Adapt3=Pz_N3, Adapt4=Pz_N4, AdaptP3=Pz_NP3, AdaptP7=Pz_NP7),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA3P
+summary(fitsA3P)
+plot(fitsA3P)
+```
+
+Experiment 4 - adaption?
+```{r}
+dx_A4 <- subset(dx_A, ExpNo %in% c("5"))
+dx_A4$system <- paste(dx_A4$Matrix, dx_A4$Factor, sep = "_") # for experiment 2, these are the focus parameters
+print(unique(dx_A4$system))
+#"water_P-enriched"    "water_sediment_none" "water_none"     
+```
+Exp 4 - MEANO2
+```{r}
+#MEANO2
+#try first with MEANO2 aerobic
+mod_MEA_parentsA4 <- mkinmod(
+  MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  #AMPNO2 = mkinsub("HS"),
+  #PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dx_A4M <- subset(dx_A4, name== "MEANO2")
+
+MEA_WN <- subset(dx_A4M, system == "water_none") #select df for the compound of interes
+MEA_WP <- subset(dx_A4M, system == "water_P-enriched") #select df for the compound of interes
+MEA_WSN  <- subset(dx_A4M, system == "water_sediment_none" )
+
+# Ensure each has data for both parents
+table(MEA_WN$observed)
+table(MEA_WP$observed)
+table(MEA_WSN$observed)
+
+# Fit the same model to each dataset separately
+fitsA4M <- mmkin(
+  list(mod_MEA_parentsA4),                   # the model
+  list(Water_none = MEA_WN, Water_P = MEA_WP, Water_sediment_none=MEA_WSN),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA4M
+summary(fitsA4M)
+plot(fitsA4M)
+```
+
+Exp 4 - AMPNO2
+```{r}
+#AMPNO2
+mod_AMP_parentsA4 <- mkinmod(
+  #MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  AMPNO2 = mkinsub("HS")
+  #PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dx_A4A <- subset(dx_A4, name== "AMPNO2")
+
+AMP_WN <- subset(dx_A4A, system == "water_none") #select df for the compound of interes
+AMP_WP <- subset(dx_A4A, system == "water_P-enriched") #select df for the compound of interes
+AMP_WSN  <- subset(dx_A4A, system == "water_sediment_none" )
+
+# Ensure each has data for both parents
+table(AMP_WN$observed)
+table(AMP_WP$observed)
+table(AMP_WSN$observed)
+
+# Fit the same model to each dataset separately
+fitsA4A <- mmkin(
+  list(mod_AMP_parentsA4),                   # the model
+  list(Water_none = AMP_WN, Water_P = AMP_WP, Water_sediment_none=AMP_WSN),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA4A
+summary(fitsA4A)
+plot(fitsA4A)
+```
+
+Exp 4 - PZNO2
+```{r}
+#PZNO2
+mod_Pz_parentsA4 <- mkinmod(
+  #MEANO2 = mkinsub("HS") #MEANO2 må ha en annen modell
+  #AMPNO2 = mkinsub("HS")
+  PzNO2 = mkinsub("HS")
+  # Add more parents as needed, all without metabolites
+)
+
+# Split by system
+dx_A4P <- subset(dx_A4, name== "PzNO2")
+
+Pz_WN <- subset(dx_A4P, system == "water_none") #select df for the compound of interes
+Pz_WP <- subset(dx_A4P, system == "water_P-enriched") #select df for the compound of interes
+Pz_WSN  <- subset(dx_A4P, system == "water_sediment_none" )
+
+# Ensure each has data for both parents
+table(Pz_WN$observed)
+table(Pz_WP$observed)
+table(Pz_WSN$observed)
+
+# Fit the same model to each dataset separately
+fitsA4P <- mmkin(
+  list(mod_Pz_parentsA4),                   # the model
+  list(Water_none = Pz_WN, Water_P = Pz_WP, Water_sediment_none=Pz_WSN),  # datasets
+  error_model = "const"                      # start simple; try "tc" later
+)
+
+# Inspect
+fitsA4P
+summary(fitsA4P)
+plot(fitsA4P)
+```
+
+EXTRAXT OUTPUT (can we do all in one?)
+
+```{r extract outpu}
+
+# extract mkinfit objects
+fit_aero <- fits3[[1, "aerobic"]]
+fit_ana  <- fits3[[1, "anaerobic"]]
+
+# get ALL fitted parameters
+params_aero <- parms(fit_aero)
+params_ana  <- parms(fit_ana)
+
+# print them
+params_aero
+params_ana
+
+# extract lag phase (HS models)
+lag_aero <- params_aero["tb"]
+lag_ana  <- params_ana["tb"]
+
+lag_aero
+lag_ana
+
+```
+
+
+
+
+```{r separate by group variable}
+# 2) Try only meano2 and aerobic. This is working very well!
+dx_simple <- subset(dx_p, name =="MEANO2" & system == "Aerob")
+
+obs <- dx_simple[, c("name", "time", "value", "replicate")]
+
+#dx_simple$value <- as.numeric(dx_simple$value)
+
+m_SFO <- mkinmod(MEANO2 = mkinsub("SFO"))
+
+fit_aero <- mkinfit(
+  m_SFO,
+  obs,
+  quiet = TRUE
+)
+
+
+summary(fit_aero)
+plot(fit_aero)
+
+
+
+```
+Remember that the MEANO2 values have not been correted for the precursor Mw
+
+
+```{r}
+library(mkin)
+fit <- mkinfit("SFO", dx_o)
+plot(fit)
+```
+
+
+
+```{r}
+library("mkin", quietly = TRUE)
+# Define the kinetic model
+m_SFO_SFO_SFO <- mkinmod(parent = mkinsub("SFO", "M1"),
+                         M1 = mkinsub("SFO", "M2"),
+                         M2 = mkinsub("SFO"),
+                         use_of_ff = "max", quiet = TRUE)
+
+
+# Produce model predictions using some arbitrary parameters
+sampling_times = c(0, 1, 3, 7, 14, 28, 60, 90, 120)
+d_SFO_SFO_SFO <- mkinpredict(m_SFO_SFO_SFO,
+  c(k_parent = 0.03,
+    f_parent_to_M1 = 0.5, k_M1 = log(2)/100,
+    f_M1_to_M2 = 0.9, k_M2 = log(2)/50),
+  c(parent = 100, M1 = 0, M2 = 0),
+  sampling_times)
+
+# Generate a dataset by adding normally distributed errors with
+# standard deviation 3, for two replicates at each sampling time
+d_SFO_SFO_SFO_err <- add_err(d_SFO_SFO_SFO, reps = 2,
+                             sdfunc = function(x) 3,
+                             n = 1, seed = 123456789 )
+
+# Fit the model to the dataset
+f_SFO_SFO_SFO <- mkinfit(m_SFO_SFO_SFO, d_SFO_SFO_SFO_err[[1]], quiet = TRUE)
+
+# Plot the results separately for parent and metabolites
+plot_sep(f_SFO_SFO_SFO, lpos = c("topright", "bottomright", "bottomright"))
+```
+
+
+```{r}
+#install.packages("tidyverse")
+
+library(ggplot2)
+library(magrittr)
+#library(plyr)
+library(dplyr)
+library(scales)
+library(lubridate)
+library(anytime) 
+library(tidyr)
+library(pastecs)
+library(ggpubr)
+library(rstatix)
+library(Hmisc)
+library("PerformanceAnalytics")
+library(tidyverse)
+```
+
