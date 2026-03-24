@@ -20,7 +20,7 @@ library("plyr")
 
 Here, the time component is in days
 ```{r load data and fix}
-dx_A <- read.table("Copy of data to FOCUS.txt", sep = "\t", header = TRUE)
+dx_A <- read.table("Copy of data to FOCUS2.txt", sep = "\t", header = TRUE)
 dx_A$value[dx_A$value == 0] <- 0.001 #to replace zeroes. Probably not necessary
 dx_A$name <- revalue(dx_A$name, c("AMP" = "AMPNO2", "NIPZ" = "PzNO2", "MEA"="MEANO2")) ##rename nitramines
 dx_A$time = as.numeric(dx_A$day)
@@ -141,7 +141,7 @@ fitsA1P <- mmkin(
 # Inspect
 fitsA1P
 summary(fitsA1P)
-plot(fitsA1P)
+plot(fitsA1P) #standardized = FALSE
 
 ```
 
