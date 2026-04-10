@@ -5,7 +5,6 @@ date: "2026-03-12"
 editor_options: 
   chunk_output_type: console
 ---
-
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
@@ -16,6 +15,7 @@ knitr::opts_chunk$set(echo = TRUE)
 library("dplyr") #to revalue column name
 library("mkin")
 library("plyr")
+library("tidyverse") #creating table with results
 ```
 
 Here, the time component is in days
@@ -37,7 +37,6 @@ exp 1
 dx_A1 <- subset(dx_A, ExpNo %in% c("2"))
 
 dx_A1$system <- paste(dx_A1$Group, dx_A1$Matrix, sep = "_") # for experiment 1, these are the focus parameters
-
 ```
 
 MEANO2 - Exp 1
@@ -73,8 +72,7 @@ fitsA1M3 <- mmkin(
 )
 
 # Inspect
-fitsA1M
-summary(fitsA1M)
+summary(fitsA1M1)
 plot(fitsA1M1)
 
 ```
@@ -165,7 +163,6 @@ plot(fitsA1P3)
 File extraction Exp 1
 ```{r}
 # extract mkinfit objects
-
 fit_MEANO2_bw <- fitsA1M1[[1, "bioticw"]]
 fit_MEANO2_bws  <- fitsA1M2[[1, "bioticws"]]
 fit_MEANO2_aws <- fitsA1M3[[1, "abioticws"]]
@@ -205,9 +202,52 @@ params_Exp1_SFO <- list(
 params_HS_exp1 <- do.call(rbind, params_Exp1_HS)
 params_SFO_exp1 <- do.call(rbind, params_Exp1_SFO)
 
+p_HS_1 <- as.data.frame(params_HS_exp1)
+p_SFO_1 <- as.data.frame(params_SFO_exp1)
+
+class(params_SFO_exp1)
 
 write.csv(params_Exp1_HS, "Exp1_HS_parameters.csv", row.names = TRUE)
 write.csv(params_Exp1_SFO, "Exp1_SFO_parameters.csv", row.names = TRUE)
+```
+
+Exp1 - create new dataframe
+```{r new dataframe}
+p_HS_1$ExpNo <- c(1, 1) # Assigns a vector to a new column name
+p_HS_1$Type <- c("biotic", "biotic")
+p_HS_1$Matrix <- c("water_sediment", "water")
+p_HS_1$model <- "HS"
+p_HS_1 <- rownames_to_column(p_HS_1, var = "Nitramine")
+
+p_SFO_1$ExpNo <- c(1, 1, 1, 1, 1, 1, 1) # Assigns a vector to a new column name
+p_SFO_1$Type <- c("biotic", "abiotic", "biotic", "abiotic", "biotic","biotic","abiotic" )
+p_SFO_1$Matrix <- c("water", "water_sediment", "water_sediment", "water_sediment", "water","water_sediment","water_sediment" )
+p_SFO_1$model <- "SFO"
+p_SFO_1 <- rownames_to_column(p_SFO_1, var = "Nitramine")
+
+
+#new column names where needed
+colnames(p_HS_1)[2] <- "Start_concen"
+colnames(p_SFO_1)[2] <- "Start_concen"
+colnames(p_SFO_1)[3] <- "k2"
+
+Exp1 <- merge(p_SFO_1, p_HS_1, all = TRUE)
+Exp1$Nitramine <- sub("_.*", "", Exp1$Nitramine)
+Exp1$tb[is.na(Exp1$tb)] <- 0
+
+Exp1$Half_life = Exp1$tb + 0.693/Exp1$k2 #k2 is used since k1 from HS id assumes to be the lag phase
+
+```
+
+Exp1 - plotting
+```{r plotting}
+class(Exp1$Half_life)
+
+ggplot(Exp1, aes(x=as.factor(Nitramine), y=Half_life, fill=as.factor(Nitramine)))+
+  geom_bar(stat = "identity")+
+  facet_grid(Type~Matrix, scales="free")+ #scales="free"
+  scale_y_log10()
+
 ```
 
 Experiment 2 - effect from mixing
@@ -252,8 +292,7 @@ fitsA2M3 <- mmkin(
 )
 
 # Inspect
-fitsA2M
-summary(fitsA2M)
+#summary(fitsA2M)
 plot(fitsA2M1)
 plot(fitsA2M2)
 plot(fitsA2M3)
@@ -295,8 +334,8 @@ fitsA2A3 <- mmkin(
 )
 
 # Inspect
-fitsA2A
-summary(fitsA2A)
+#fitsA2A
+#summary(fitsA2A)
 plot(fitsA2A1)
 plot(fitsA2A2)
 plot(fitsA2A3)
@@ -337,8 +376,8 @@ fitsA2P3 <- mmkin(
 )
 
 # Inspect
-fitsA2P
-summary(fitsA2P)
+#fitsA2P
+#summary(fitsA2P)
 plot(fitsA2P1)
 plot(fitsA2P2)
 plot(fitsA2P3)
@@ -387,6 +426,49 @@ params_SFO_exp2 <- do.call(rbind, params_Exp2_SFO)
 write.csv(params_Exp1_HS, "Exp2_HS_parameters.csv", row.names = TRUE)
 write.csv(params_Exp1_SFO, "Exp2_SFO_parameters.csv", row.names = TRUE)
 ```
+
+Exp2 - create common dataframe for plotting
+```{r}
+p_HS_2 <- as.data.frame(params_Exp2_HS)
+p_SFO_2 <- as.data.frame(params_Exp2_SFO)
+
+p_HS_2 <- data.frame(t(p_HS_2))
+p_SFO_2 <- data.frame(t(p_SFO_2))
+
+p_HS_2$ExpNo <- c(2,2,2,2,2) # Assigns a vector to a new column name
+p_HS_2$Type <- c("abiotic", "biotic", "biotic", "biotic", "biotic")
+p_HS_2$Matrix <- c("mixed", "mixed", "single", "mixed", "single")
+p_HS_2$model <- "HS"
+p_HS_2 <- rownames_to_column(p_HS_2, var = "Nitramine")
+
+p_SFO_2$ExpNo <- c(2, 2, 2, 2) # Assigns a vector to a new column name
+p_SFO_2$Type <- c("abiotic", "abiotic", "biotic", "biotic") #must be wrong labelling for the last one
+p_SFO_2$Matrix <- c("mixed", "mixed", "mixed", "single" )
+p_SFO_2$model <- "SFO"
+p_SFO_2 <- rownames_to_column(p_SFO_2, var = "Nitramine")
+
+#new column names where needed
+colnames(p_HS_2)[2] <- "Start_concen"
+colnames(p_SFO_2)[2] <- "Start_concen"
+colnames(p_SFO_2)[3] <- "k2"
+
+Exp2 <- merge(p_SFO_2, p_HS_2, all = TRUE)
+Exp2$Nitramine <- sub("_.*", "", Exp2$Nitramine)
+Exp2$tb[is.na(Exp2$tb)] <- 0
+
+Exp2$Half_life = Exp2$tb + 0.693/Exp2$k2 #k2 is used since k1 from HS id assumes to be the lag phase
+
+```
+
+Exp2 - plotting 
+```{r plotting}
+ggplot(Exp2, aes(x=as.factor(Nitramine), y=Half_life, fill=as.factor(Matrix)))+
+  geom_bar(position = position_dodge(), stat = "identity")+
+  facet_grid(Type~., scales="free")+ #scales="free"
+  scale_y_log10()
+
+```
+
 
 Experiment 3 - adaption
 ```{r}
@@ -674,6 +756,46 @@ write.csv(params_Exp3_SFO, "Exp3_SFO_parameters.csv", row.names = TRUE)
 
 ```
 
+Exp. 3 - create dataset
+```{r create dataset}
+p_HS_3 <- as.data.frame(params_HS_exp3)
+p_SFO_3 <- as.data.frame(params_SFO_exp3)
+
+p_HS_3$ExpNo <- c(3,3,3,3,3,3,3,3) # Assigns a vector to a new column name
+p_HS_3$Type <- c("non_adapt","non_adapt","non_adapt","non_adapt","adapt", "adapt", "adapt_P", "adapt_P")
+p_HS_3$Matrix <- c("3", "4", "3", "4", "3", "4", "3", "7")
+p_HS_3$model <- "HS"
+p_HS_3 <- rownames_to_column(p_HS_3, var = "Nitramine")
+
+p_SFO_3$ExpNo <- c(3,3,3,3,3,3,3,3,3,3) # Assigns a vector to a new column name
+p_SFO_3$Type <- c("adapt", "adapt", "adapt_P", "adapt_P", "non_adapt", "non_adapt", "adapt", "adapt", "adapt_P", "adapt_P") #must be wrong labelling for the last one
+p_SFO_3$Matrix <- c("3", "4", "3", "7", "3", "4", "3", "4", "3", "7")
+p_SFO_3$model <- "SFO"
+p_SFO_3 <- rownames_to_column(p_SFO_3, var = "Nitramine")
+
+#new column names where needed
+colnames(p_HS_3)[2] <- "Start_concen"
+colnames(p_SFO_3)[2] <- "Start_concen"
+colnames(p_SFO_3)[3] <- "k2"
+
+Exp3 <- merge(p_SFO_3, p_HS_3, all = TRUE)
+Exp3$Nitramine <- sub("_.*", "", Exp3$Nitramine)
+Exp3$tb[is.na(Exp3$tb)] <- 0
+
+Exp3$Half_life = Exp3$tb + 0.693/Exp3$k2 #k2 is used since k1 from HS id assumes to be the lag phase
+
+```
+
+Exp2 - plotting 
+```{r plotting}
+ggplot(Exp3, aes(x=as.factor(Matrix), y=Half_life, fill=as.factor(Type)))+
+  geom_bar(position = position_dodge(), stat = "identity")+
+  facet_grid(Nitramine~., scales="free")+ #scales="free"
+  scale_y_log10()
+
+```
+
+
 Experiment 4 - adaption?
 ```{r}
 dx_A4 <- subset(dx_A, ExpNo %in% c("5"))
@@ -812,7 +934,6 @@ plot(fitsA4P3)
 EXTRAXT OUTPUT (can we do all in one?)
 
 ```{r extract outpu}
-
 # extract mkinfit objects
 fit_aero <- fits3[[1, "aerobic"]]
 fit_ana  <- fits3[[1, "anaerobic"]]
