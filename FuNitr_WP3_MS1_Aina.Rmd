@@ -282,10 +282,10 @@ params_HS1 <- t(params_HS)
 #params_SFO[, c(1, 3, 5, 2, 4, 6)]
 params_SFO1 <- t(params_SFO)
 
-params_HS2 <- cbind(params_HS1, DT50_AMP= params_HS1[, 9] + (0.693/params_HS1[, 8]),
-                                DT50_Pz= params_HS1[, 14] + (0.693/params_HS1[, 13]))
+params_HS2 <- cbind(params_HS1, MEANO2_DT50 = params_HS1[, 4] + (0.693/params_HS1[, 3]),
+                     AMPNO2_DT50= params_HS1[, 9] + (0.693/params_HS1[, 8]),
+                                PzNO2_DT50= params_HS1[, 14] + (0.693/params_HS1[, 13]))
 #params_HS2<- params_HS2[c(1, 3, 5, 2, 4, 6),]
-#DT50_MEA = params_HS1[, 4] + (0.693/params_HS1[, 3]),
 
 params_SFO2 <- cbind(params_SFO1, DT50_MEA = (0.693/params_SFO1[, 2]), #no lag phase for SFO
                                 DT50_AMP= (0.693/params_SFO1[, 5]),
@@ -300,14 +300,17 @@ params_SFO3$category <- as.factor(rownames(params_SFO3))
 
 #Få tilbake eksperiment-variablene
 library(dplyr)
+colnames(params_HS3)[1] <- "MEANO2_C"
 colnames(params_HS3)[2] <- "MEANO2_k1"
 colnames(params_HS3)[3] <- "MEANO2_k2"
 colnames(params_HS3)[4] <- "MEANO2_tb"
 colnames(params_HS3)[5] <- "MEANO2_sigma"
+colnames(params_HS3)[6] <- "AMPNO2_C"
 colnames(params_HS3)[7] <- "AMPNO2_k1"
 colnames(params_HS3)[8] <- "AMPNO2_k2"
 colnames(params_HS3)[9] <- "AMPNO2_tb"
 colnames(params_HS3)[10] <- "AMPNO2_sigma"
+colnames(params_HS3)[11] <- "PzNO2_C"
 colnames(params_HS3)[12] <- "PzNO2_k1"
 colnames(params_HS3)[13] <- "PzNO2_k2"
 colnames(params_HS3)[14] <- "PzNO2_tb"
@@ -317,14 +320,103 @@ colnames(params_SFO3)[3] <- "MEANO2_sigma"
 colnames(params_SFO3)[6] <- "AMPNO2_sigma"
 colnames(params_SFO3)[9] <- "PzNO2_sigma"
 
-params_SFO4 <- params_SFO3 %>% 
-  separate_wider_delim(category, delim = ".", names = c("ExpNo", "Type", "Replicate", "Matrix", "Mix", "ID", "Nutrient"))
 
 params_HS4 <- params_HS3 %>% 
   separate_wider_delim(category, delim = ".", names = c("ExpNo", "Type", "Replicate", "Matrix", "Mix", "ID", "Nutrient"))
 
+params_SFO4 <- params_SFO3 %>% 
+  separate_wider_delim(category, delim = ".", names = c("ExpNo", "Type", "Replicate", "Matrix", "Mix", "ID", "Nutrient"))
+
+
 write.csv(params_HS4, "260424_Aina_HS_parameters.csv", row.names = TRUE)
 write.csv(params_SFO4, "260424_Aina_SFO_parameters.csv", row.names = TRUE)
+```
+
+Make SUMMARY table
+```{r}
+params_HS4_l <- gather(params_HS4, compound, value, MEANO2_C:PzNO2_DT50, factor_key=TRUE)
+params_HS4_lx <- params_HS4_l %>% 
+  separate_wider_delim(compound, delim = "_", names = c("compound", "parameter"))
+
+class(params_HS4_lx$value)
+
+sapply(params_HS4_lx[, c("compound", "ExpNo", "Type", "Matrix", "Mix", "ID", "Nutrient", "parameter")], function(x)
+  length(unique(x)))
+colSums(is.na(params_HS4_lx[, c("compound", "ExpNo", "Type", "Matrix", "Mix", "ID", "Nutrient", "parameter")]))
+
+typeof(params_HS4_ly)
+params_HS4_ly <- do.call(data.frame, params_HS4_lx)
+
+params_HS4_ly <- as.data.frame(params_HS4_lx)
+
+summary_tbl <- params_HS4_ly %>%
+  group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter) %>%
+  summarise(
+    mean = mean(value, na.rm = TRUE),
+    sd   = sd(value, na.rm = TRUE),
+    n    = sum(!is.na(value)),
+    .groups = "drop"
+  )
+
+
+
+
+
+params_HS4_lx |> 
+  group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter) |>
+  summarise(n = n(), .groups = "drop")
+
+
+HS_sum <- params_HS4_lx  %>%
+  summarise(mean_val = mean(value), .by = c(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter))
+
+
+HS_sum <- params_HS4_lx  %>%
+  group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter) %>%
+   summarise(mean_val = mean(value, na.rm = TRUE)
+  )
+
+long_data %>%
+  group_by(category_column) %>%
+  summarise(
+    mean_val = mean(value_column, na.rm = TRUE),
+    total_count = n()
+  )
+```
+
+
+
+PLOTTING results
+```{r}
+#subset(dfsum3, chem %in% c("pH"))
+ggplot(subset(params_HS4_lx, parameter =="DT50"),aes(x=compound, y=value))  +
+  geom_boxplot()+
+  facet_grid(Type~Matrix, scales="free")
+
+
+ggplot(subset(params_HS4_lx, as.parameter %in% c(C)), aes(x=compound, y=as.numeric(value)))  +
+  geom_boxplot()
+  
+geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(aes(x=Station.name, ymin=pmax(xmean-xsd, 0), ymax=xmean+xsd),
+                width=.4,size=0.4, position=position_dodge(width=0.8), col="black")+
+  theme_light()+
+  scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        panel.grid.major.x = element_blank(),
+        strip.background = element_blank(),
+        strip.text.x = element_blank())+
+  theme(legend.position="top")+
+  labs(title = "pH", x = "", y = "pH units")+
+  coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
 ```
 
 
