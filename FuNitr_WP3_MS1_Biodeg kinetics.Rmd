@@ -36,11 +36,199 @@ dx_pc$value <- as.numeric(dx_pc$value)
 ```
 mkinmod is usually called using a call to mkinsub() for each observed variable.
 single first order kinetics "SFO", indeterminate order rate equation kinetics "IORE", or single first order with reversible binding "SFORB" are implemented for all variables, while "FOMC", "DFOP", "HS" and "logistic" can additionally be chosen for the first variable 
-```{r MEANO2}
+```{r MEANO2 HS}
+#Create a named list of datasets programmatically, then pass that list to mmkin()
+#split for all variables
+df_MEA <- subset(dx_pc, name== "MEANO2") #for some reason, only get it to work with one nitramine
+
+split_MEA <- split(
+  df_MEA,
+  list(
+    df_MEA$system,
+    df_MEA$Replica
+    ),
+  drop = TRUE
+)
+
+#individual nitramine works well
+mod_multi_parents1 <- mkinmod(
+  MEANO2 = mkinsub("HS"),
+ name = "Soils")
+
+mod_multi_parents2 <- mkinmod(
+  MEANO2 = mkinsub("SFO"),
+ name = "Soils")
+
+
+fits_MEA <- mmkin(
+  list(mod_multi_parents1),
+  split_MEA,
+  error_model = "const"
+)
+
+fits_MEA2 <- mmkin(
+  list(mod_multi_parents2),
+  split_MEA,
+  error_model = "const"
+)
+
+plot(fits_MEA)
+plot(fits_MEA2)
+
+length(split_dat) #how many splits were created? yes, should be 18. Split is working fine. 
+head(names(split_dat)) #check names
+str(split_dat[[1]])
+
+```
+
+```{r AMPNO2 HS}
+#split for all variables
+df_AMP <- subset(dx_pc, name== "AMPNO2") #for some reason, only get it to work with one nitramine
+
+split_AMP <- split(
+  df_AMP,
+  list(
+    df_AMP$system,
+    df_AMP$Replica
+    ),
+  drop = TRUE
+)
+
+#individual nitramine works well
+mod_multi_parents1 <- mkinmod(
+  AMPNO2 = mkinsub("HS"),
+ name = "Soils")
+mod_multi_parents2 <- mkinmod(
+  AMPNO2 = mkinsub("SFO"),
+ name = "Soils")
+
+fits_AMP <- mmkin(
+  list(mod_multi_parents1),
+  split_AMP,
+  error_model = "const"
+)
+fits_AMP2 <- mmkin(
+  list(mod_multi_parents2),
+  split_AMP,
+  error_model = "const"
+)
+
+plot(fits_AMP)
+plot(fits_AMP2)
+
+```
+
+
+```{r PzNO2 HS}
+#split for all variables
+df_Pz <- subset(dx_pc, name== "PzNO2") #for some reason, only get it to work with one nitramine
+
+split_Pz <- split(
+  df_Pz,
+  list(
+    df_Pz$system,
+    df_Pz$Replica
+    ),
+  drop = TRUE
+)
+
+#individual nitramine works well
+mod_multi_parents1 <- mkinmod(
+  PzNO2 = mkinsub("HS"),
+ name = "Soils")
+mod_multi_parents2 <- mkinmod(
+  PzNO2 = mkinsub("SFO"),
+ name = "Soils")
+
+fits_Pz <- mmkin(
+  list(mod_multi_parents1),
+  split_Pz,
+  error_model = "const"
+)
+fits_Pz2 <- mmkin(
+  list(mod_multi_parents2),
+  split_Pz,
+  error_model = "const"
+)
+
+plot(fits_Pz)
+plot(fits_Pz2)
+
+```
+
+```{r Extract and gather data HS and SFO}
+# extract mkinfit objects
+fit_MEANO2 <- fits_MEA[1]
+fit_AMPNO2 <- fits_AMP[1]
+fit_PzNO2 <- fits_Pz[1]
+
+fit_MEANO2x <- fits_MEA2[1]
+fit_AMPNO2x <- fits_AMP2[1]
+fit_PzNO2x <- fits_Pz2[1]
+# get ALL fitted parameters
+params_MEANO2 <- parms(fit_MEANO2)
+params_AMPNO2 <- parms(fit_AMPNO2)
+params_PzNO2 <- parms(fit_PzNO2)
+
+params_MEANO2x <- parms(fit_MEANO2x)
+params_AMPNO2x <- parms(fit_AMPNO2x)
+params_PzNO2x <- parms(fit_PzNO2x)
+
+params_list_HS <- list(
+  MEANO2 = params_MEANO2,
+  AMPNO2  = params_AMPNO2,
+  PzNO2  = params_PzNO2
+  )
+
+params_list_SFO <- list(
+  MEANO2 = params_MEANO2x,
+  AMPNO2  = params_AMPNO2x,
+  PzNO2  = params_PzNO2x
+  )
+
+params_HS <- do.call(rbind, params_list_HS)
+params_SFO <- do.call(rbind, params_list_SFO)
+
+params_HS[, c(1, 3, 5, 2, 4, 6)]
+params_HS1 <- t(params_HS)
+
+params_SFO[, c(1, 3, 5, 2, 4, 6)]
+params_SFO1 <- t(params_SFO)
+
+params_HS2 <- cbind(params_HS1, DT50_MEA = params_HS1[, 4] + (0.693/params_HS1[, 3]),
+                                DT50_AMP= params_HS1[, 9] + (0.693/params_HS1[, 8]),
+                                DT50_Pz= params_HS1[, 14] + (0.693/params_HS1[, 13]))
+params_HS2<- params_HS2[c(1, 3, 5, 2, 4, 6),]
+
+
+params_SFO2 <- cbind(params_SFO1, DT50_MEA = (0.693/params_SFO1[, 2]), #no lag phase for SFO
+                                DT50_AMP= (0.693/params_SFO1[, 5]),
+                                DT50_Pz= (0.693/params_SFO1[, 8]))
+params_SFO2<- params_SFO2[c(1, 3, 5, 2, 4, 6),]
+
+
+write.csv(params_HS2, "260422_Soil_HS_parameters.csv", row.names = TRUE)
+write.csv(params_SFO2, "260422_Soil_SFO_parameters.csv", row.names = TRUE)
+```
+
+
+
+
+
+fit$par
+fit$errparms
+fit_ana$distimes
+
+
+
+library(purrr)
+
+
 #1) try all data together and split
 mod_multi_parents1 <- mkinmod(
   MEANO2 = mkinsub("HS"),
  name = "Soils")
+
 mod_multi_parents1a <- mkinmod(
   MEANO2 = mkinsub("SFO"),
  name = "Soils")

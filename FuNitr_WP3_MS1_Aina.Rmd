@@ -20,7 +20,9 @@ library("tidyverse") #creating table with results
 
 Here, the time component is in days
 ```{r load data and fix}
-dx_A <- read.table("Copy of data to FOCUS2.txt", sep = "\t", header = TRUE)
+dx_A <- read.table("Copy of data to FOCUS3.txt", sep = "\t", header = TRUE)
+#dx_B <- read.table("Copy of data to FOCUS.txt", sep = "\t", header = TRUE)
+
 dx_A$value[dx_A$value == 0] <- 0.001 #to replace zeroes. Probably not necessary
 dx_A$name <- revalue(dx_A$name, c("AMP" = "AMPNO2", "NIPZ" = "PzNO2", "MEA"="MEANO2")) ##rename nitramines
 dx_A$time = as.numeric(dx_A$day)
@@ -34,16 +36,321 @@ Experiment 1
 exp 1
 ```{r Exp 1}
 #1) try first with simple exp
-dx_A1 <- subset(dx_A, ExpNo %in% c("2"))
-
-dx_A1$system <- paste(dx_A1$Group, dx_A1$Matrix, sep = "_") # for experiment 1, these are the focus parameters
+#dx_A1 <- subset(dx_A, ExpNo %in% c("2"))
+#dx_A1$system <- paste(dx_A1$Group, dx_A1$Matrix, sep = "_") # for experiment 1, these are the focus parameters
+#dx_A$system <- paste(dx_A$Group, dx_A$Matrix, sep = "_") # for experiment 1, these are the focus parameters
 ```
+
+```{r MEANO2 ALL exp}
+#subset and split
+f_MEA <- subset(dx_A, name== "MEANO2") #for some reason, only get it to work with one nitramine
+
+#np <- subset(f_MEA, Nutrient == "P-enriched" | ExpNo =="3")
+#f_MEAx <- subset(f_MEA, ExpNo %in% c("2", "3"))
+
+spl_MEA <- split(
+  f_MEA,
+  list(
+    f_MEA$ExpNo,
+    f_MEA$Group,
+    f_MEA$Replicate,
+    f_MEA$Matrix,
+    f_MEA$mix, #nylig lagt til
+    f_MEA$Factor,
+    f_MEA$Nutrient
+    ),
+  drop = TRUE)
+
+spl_MEA_HS <- spl_MEA[!names(spl_MEA) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names
+
+#sum(is.na(dx_A))
+#summary(f_MEA)
+
+#define model
+mod_parents1 <- mkinmod(
+  MEANO2 = mkinsub("HS"),
+ name = "Soils")
+
+mod_parents2 <- mkinmod(
+  MEANO2 = mkinsub("SFO"),
+ name = "Soils")
+
+#fit model
+fit_HS_MEANO2 <- mmkin(
+  list(mod_parents1),
+  spl_MEA_HS,
+  error_model = "const"
+)
+
+fit_SFO_MEANO2 <- mmkin(
+  list(mod_parents2),
+  spl_MEA,
+  error_model = "const"
+)
+
+plot(fit_HS_MEANO2)
+#plot(fit_MEA2)
+
+```
+
+The following was provided by copilot to identify data that failes HS model. List named "bad names" and retrcated from the analysis
+```{r MEANO2 ALL exp}
+library(mkin)
+
+hs_results <- lapply(seq_along(spl_MEA), function(i) {
+  
+  d <- spl_MEA[[i]]
+  nm <- names(spl_MEA)[i]
+  
+  fit <- try(
+    mkinfit(
+      mod_parents1,
+      d,
+      error_model = "const"
+    ),
+    silent = TRUE
+  )
+  
+  list(
+    name = nm,
+    n = nrow(d),
+    fit = fit,
+    failed = inherits(fit, "try-error")
+  )
+})
+
+hs_failed <- hs_results[sapply(hs_results, `[[`, "failed")]
+length(hs_failed)
+
+bad_names <-sapply(hs_failed, `[[`, "name")
+
+bad <- hs_failed[[1]]
+bad$data <- spl_MEA[[bad$name]]
+
+bad$data
+
+```
+
+```{r AMPNO2 ALL exp}
+#subset and split
+f_AMP <- subset(dx_A, name== "AMPNO2") #for some reason, only get it to work with one nitramine
+
+spl_AMP <- split(
+  f_AMP,
+  list(
+     f_AMP$ExpNo,
+    f_AMP$Group,
+    f_AMP$Replicate,
+    f_AMP$Matrix,
+    f_AMP$mix, #nylig lagt til
+    f_AMP$Factor,
+    f_AMP$Nutrient),
+  drop = TRUE
+)
+
+#define model
+mod_parents1 <- mkinmod(
+  AMPNO2 = mkinsub("HS"),
+ name = "Soils")
+
+mod_parents2 <- mkinmod(
+  AMPNO2 = mkinsub("SFO"),
+ name = "Soils")
+
+#fit model
+fit_HS_AMPNO2 <- mmkin(
+  list(mod_parents1),
+  spl_AMP,
+  error_model = "const"
+)
+
+fit_SFO_AMPNO2 <- mmkin(
+  list(mod_parents2),
+  spl_AMP,
+  error_model = "const"
+)
+
+#plot(fit_MEA)
+#plot(fit_MEA2)
+```
+
+```{r PZNO2 ALL exp}
+#subset and split
+f_Pz <- subset(dx_A, name== "PzNO2") #for some reason, only get it to work with one nitramine
+
+spl_Pz <- split(
+  f_Pz,
+  list(
+    f_Pz$ExpNo,
+    f_Pz$Group,
+    f_Pz$Replicate,
+    f_Pz$Matrix,
+    f_Pz$mix, #nylig lagt til
+    f_Pz$Factor,
+    f_Pz$Nutrient
+    ),
+  drop = TRUE
+)
+
+#define model
+mod_parents1 <- mkinmod(
+  PzNO2 = mkinsub("HS"),
+ name = "Soils")
+
+mod_parents2 <- mkinmod(
+  PzNO2 = mkinsub("SFO"),
+ name = "Soils")
+
+#fit model
+fit_HS_PzNO2 <- mmkin(
+  list(mod_parents1),
+  spl_Pz,
+  error_model = "const"
+)
+
+fit_SFO_PzNO2 <- mmkin(
+  list(mod_parents2),
+  spl_Pz,
+  error_model = "const"
+)
+
+#plot(fit_MEA)
+#plot(fit_MEA2)
+```
+
+```{r Extract and gather data HS and SFO}
+# extract mkinfit objects
+ex_HS_MEANO2 <- fit_HS_MEANO2[1]
+ex_HS_AMPNO2 <- fit_HS_AMPNO2[1]
+ex_HS_PzNO2 <- fit_HS_PzNO2[1]
+
+ex_SFO_MEANO2 <- fit_SFO_MEANO2[1]
+ex_SFO_AMPNO2 <- fit_SFO_AMPNO2[1]
+ex_SFO_PzNO2 <- fit_SFO_PzNO2[1]
+
+# get ALL fitted parameters
+params_HS_MEANO2 <- parms(ex_HS_MEANO2)
+params_HS_AMPNO2 <- parms(ex_HS_AMPNO2)
+params_HS_PzNO2 <- parms(ex_HS_PzNO2)
+
+params_SFO_MEANO2 <- parms(ex_SFO_MEANO2)
+params_SFO_AMPNO2 <- parms(ex_SFO_AMPNO2)
+params_SFO_PzNO2 <- parms(ex_SFO_PzNO2)
+
+#Need to fix HS_MEANO2 so that the number of column matches the others
+nrow(params_HS_MEANO2)
+
+#the following was possinly working, from copilot
+missing <- setdiff(bad_names, colnames(params_HS_MEANO2))
+
+if (length(missing) > 0) {
+  params_HS_MEANO2 <- cbind(
+    params_HS_MEANO2,
+    matrix(
+      NA,
+      nrow = nrow(params_HS_MEANO2),
+      ncol = length(missing),
+      dimnames = list(NULL, bad_names)
+    )
+  )
+}
+``
+
+#list
+params_list_HS <- list(
+  MEANO2 = params_HS_MEANO2,
+  AMPNO2  = params_HS_AMPNO2,
+  PzNO2  = params_HS_PzNO2)
+
+params_list_SFO <- list(
+  MEANO2 = params_SFO_MEANO2,
+  AMPNO2  = params_SFO_AMPNO2,
+  PzNO2  = params_SFO_PzNO2)
+
+
+
+params_HS <- do.call(rbind, params_list_HS)
+params_SFO <- do.call(rbind, params_list_SFO)
+
+params_SFOx <- bind_rows(params_list_SFO)
+
+
+
+#params_HS[, c(1, 3, 5, 2, 4, 6)]
+params_HS1 <- t(params_HS)
+
+#params_SFO[, c(1, 3, 5, 2, 4, 6)]
+params_SFO1 <- t(params_SFO)
+
+params_HS2 <- cbind(params_HS1, DT50_AMP= params_HS1[, 9] + (0.693/params_HS1[, 8]),
+                                DT50_Pz= params_HS1[, 14] + (0.693/params_HS1[, 13]))
+#params_HS2<- params_HS2[c(1, 3, 5, 2, 4, 6),]
+#DT50_MEA = params_HS1[, 4] + (0.693/params_HS1[, 3]),
+
+params_SFO2 <- cbind(params_SFO1, DT50_MEA = (0.693/params_SFO1[, 2]), #no lag phase for SFO
+                                DT50_AMP= (0.693/params_SFO1[, 5]),
+                                DT50_Pz= (0.693/params_SFO1[, 8]))
+#params_SFO2<- params_SFO2[c(1, 3, 5, 2, 4, 6),]
+
+params_HS3 <- as.data.frame(params_HS2)
+params_HS3$category <- as.factor(rownames(params_HS3))
+
+params_SFO3 <- as.data.frame(params_SFO2)
+params_SFO3$category <- as.factor(rownames(params_SFO3))
+
+#Få tilbake eksperiment-variablene
+library(dplyr)
+colnames(params_HS3)[2] <- "MEANO2_k1"
+colnames(params_HS3)[3] <- "MEANO2_k2"
+colnames(params_HS3)[4] <- "MEANO2_tb"
+colnames(params_HS3)[5] <- "MEANO2_sigma"
+colnames(params_HS3)[7] <- "AMPNO2_k1"
+colnames(params_HS3)[8] <- "AMPNO2_k2"
+colnames(params_HS3)[9] <- "AMPNO2_tb"
+colnames(params_HS3)[10] <- "AMPNO2_sigma"
+colnames(params_HS3)[12] <- "PzNO2_k1"
+colnames(params_HS3)[13] <- "PzNO2_k2"
+colnames(params_HS3)[14] <- "PzNO2_tb"
+colnames(params_HS3)[15] <- "PzNO2_sigma"
+
+colnames(params_SFO3)[3] <- "MEANO2_sigma"
+colnames(params_SFO3)[6] <- "AMPNO2_sigma"
+colnames(params_SFO3)[9] <- "PzNO2_sigma"
+
+params_SFO4 <- params_SFO3 %>% 
+  separate_wider_delim(category, delim = ".", names = c("ExpNo", "Type", "Replicate", "Matrix", "Mix", "ID", "Nutrient"))
+
+params_HS4 <- params_HS3 %>% 
+  separate_wider_delim(category, delim = ".", names = c("ExpNo", "Type", "Replicate", "Matrix", "Mix", "ID", "Nutrient"))
+
+write.csv(params_HS4, "260424_Aina_HS_parameters.csv", row.names = TRUE)
+write.csv(params_SFO4, "260424_Aina_SFO_parameters.csv", row.names = TRUE)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 MEANO2 - Exp 1
 ```{r Exp 1 MEANO2}
-dx_A1M1 <- subset(dx_A1, name== "MEANO2" & system == "abiotic_water_sediment")
-dx_A1M2 <- subset(dx_A1, name== "MEANO2" & system == "biotic_water_sediment")
-dx_A1M3 <- subset(dx_A1, name== "MEANO2" & system == "biotic_water")
+
+dd <- subset(dx_A, ExpNo== 3)
+dx_A1M1 <- subset(dd, name== "MEANO2" & system == "abiotic_water_sediment")
+dx_A1M2 <- subset(dd, name== "MEANO2" & system == "biotic_water_sediment")
+dx_A1M3 <- subset(dd, name== "MEANO2" & system == "biotic_water")
 
 mod_MEA_parentsA1 <- mkinmod(
   MEANO2 = mkinsub("SFO") #MEANO2 må ha en annen modell
