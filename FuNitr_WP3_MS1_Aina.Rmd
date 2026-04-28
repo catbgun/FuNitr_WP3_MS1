@@ -16,6 +16,7 @@ library("dplyr") #to revalue column name
 library("mkin")
 library("plyr")
 library("tidyverse") #creating table with results
+library("magrittr")
 ```
 
 Here, the time component is in days
@@ -61,7 +62,7 @@ spl_MEA <- split(
     ),
   drop = TRUE)
 
-spl_MEA_HS <- spl_MEA[!names(spl_MEA) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names
+spl_MEA_HS <- spl_MEA[!names(spl_MEA) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
 
 #sum(is.na(dx_A))
 #summary(f_MEA)
@@ -88,15 +89,14 @@ fit_SFO_MEANO2 <- mmkin(
   error_model = "const"
 )
 
-plot(fit_HS_MEANO2)
+#plot(fit_HS_MEANO2)
 #plot(fit_MEA2)
-
 ```
 
 The following was provided by copilot to identify data that failes HS model. List named "bad names" and retrcated from the analysis
-```{r MEANO2 ALL exp}
-library(mkin)
 
+MIGHT NOT BE NEEDED
+```{r MEANO2 ALL exp}
 hs_results <- lapply(seq_along(spl_MEA), function(i) {
   
   d <- spl_MEA[[i]]
@@ -119,16 +119,18 @@ hs_results <- lapply(seq_along(spl_MEA), function(i) {
   )
 })
 
-hs_failed <- hs_results[sapply(hs_results, `[[`, "failed")]
-length(hs_failed)
+hs_failedx <- hs_results[sapply(hs_results, `[[`, "failed")]
+length(hs_failedx)
 
-bad_names <-sapply(hs_failed, `[[`, "name")
+bad_names <-sapply(hs_failedx, `[[`, "name")
 
-bad <- hs_failed[[1]]
+
+
+bad <- hs_failedx[[1]]
 bad$data <- spl_MEA[[bad$name]]
 
 bad$data
-
+bad_names
 ```
 
 ```{r AMPNO2 ALL exp}
@@ -254,7 +256,6 @@ if (length(missing) > 0) {
     )
   )
 }
-``
 
 #list
 params_list_HS <- list(
@@ -272,9 +273,7 @@ params_list_SFO <- list(
 params_HS <- do.call(rbind, params_list_HS)
 params_SFO <- do.call(rbind, params_list_SFO)
 
-params_SFOx <- bind_rows(params_list_SFO)
-
-
+#params_SFOx <- bind_rows(params_list_SFO)
 
 #params_HS[, c(1, 3, 5, 2, 4, 6)]
 params_HS1 <- t(params_HS)
@@ -299,7 +298,6 @@ params_SFO3 <- as.data.frame(params_SFO2)
 params_SFO3$category <- as.factor(rownames(params_SFO3))
 
 #Få tilbake eksperiment-variablene
-library(dplyr)
 colnames(params_HS3)[1] <- "MEANO2_C"
 colnames(params_HS3)[2] <- "MEANO2_k1"
 colnames(params_HS3)[3] <- "MEANO2_k2"
@@ -358,9 +356,18 @@ summary_tbl <- params_HS4_ly %>%
     .groups = "drop"
   )
 
+summary_tbl
+str(params_HS4_ly)
 
+sapply(params_HS4_ly, class)
 
+params_HS4_ly %>%
+  summarise(across(
+    c(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter),
+    n_distinct
+  ))
 
+class(params_HS4_ly)
 
 params_HS4_lx |> 
   group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter) |>
