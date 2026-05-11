@@ -89,6 +89,40 @@ fit_SFO_MEANO2 <- mmkin(
   error_model = "const"
 )
 
+#PLOTTING
+par(mfrow = c(3, 4), mar = c(2, 2, 2, 1)) #sets number of plots per window
+
+#for (i in 1:65) { #number of plots found from length(fit_HS_PzNO2)
+#  plot(fit_HS_MEANO2[[i]])
+#}
+
+nice_names <- gsub("\\.", " | ", names(spl_MEA)) #to get titles from categorical variables
+
+for (i in seq_along(fit_HS_MEANO2)) {
+  plot(fit_HS_MEANO2[[i]])
+  title(main = nice_names[i], cex.main = 0.8)
+}
+
+length(fit_HS_MEANO2)
+
+#PLOTTING
+par(mfrow = c(3, 4), mar = c(2, 2, 2, 1)) #sets number of plots per window
+
+#for (i in 1:65) { #number of plots found from length(fit_HS_PzNO2)
+#  plot(fit_HS_MEANO2[[i]])
+#}
+
+nice_names <- gsub("\\.", " | ", names(spl_MEA)) #to get titles from categorical variables
+
+for (i in seq_along(fit_SFO_MEANO2)) {
+  plot(fit_SFO_MEANO2[[i]])
+  title(main = nice_names[i], cex.main = 0.8)
+}
+
+
+length(fit_SFO_MEANO2)
+
+
 #plot(fit_HS_MEANO2)
 #plot(fit_MEA2)
 ```
@@ -216,7 +250,24 @@ fit_SFO_PzNO2 <- mmkin(
   error_model = "const"
 )
 
-#plot(fit_MEA)
+
+par(mfrow = c(3, 4), mar = c(2, 2, 2, 1)) #sets number of plots per window
+
+for (i in 1:66) { #number of plots found from length(fit_HS_PzNO2)
+  plot(fit_HS_PzNO2[[i]])
+}
+
+nice_names <- gsub("\\.", " | ", names(spl_Pz)) #to get titles from categorical variables
+
+for (i in seq_along(fit_HS_PzNO2)) {
+  plot(fit_HS_PzNO2[[i]])
+  title(main = nice_names[i], cex.main = 0.8)
+}
+
+
+length(fit_HS_PzNO2)
+#plot(fit_HS_PzNO2[[2]]) #can be used to plot specific single plots
+
 #plot(fit_MEA2)
 ```
 
@@ -268,8 +319,6 @@ params_list_SFO <- list(
   AMPNO2  = params_SFO_AMPNO2,
   PzNO2  = params_SFO_PzNO2)
 
-
-
 params_HS <- do.call(rbind, params_list_HS)
 params_SFO <- do.call(rbind, params_list_SFO)
 
@@ -286,9 +335,9 @@ params_HS2 <- cbind(params_HS1, MEANO2_DT50 = params_HS1[, 4] + (0.693/params_HS
                                 PzNO2_DT50= params_HS1[, 14] + (0.693/params_HS1[, 13]))
 #params_HS2<- params_HS2[c(1, 3, 5, 2, 4, 6),]
 
-params_SFO2 <- cbind(params_SFO1, DT50_MEA = (0.693/params_SFO1[, 2]), #no lag phase for SFO
-                                DT50_AMP= (0.693/params_SFO1[, 5]),
-                                DT50_Pz= (0.693/params_SFO1[, 8]))
+params_SFO2 <- cbind(params_SFO1, MEANO2_DT50 = (0.693/params_SFO1[, 2]), #no lag phase for SFO
+                                AMPNO2_DT50= (0.693/params_SFO1[, 5]),
+                                PzNO2_DT50= (0.693/params_SFO1[, 8]))
 #params_SFO2<- params_SFO2[c(1, 3, 5, 2, 4, 6),]
 
 params_HS3 <- as.data.frame(params_HS2)
@@ -314,10 +363,15 @@ colnames(params_HS3)[13] <- "PzNO2_k2"
 colnames(params_HS3)[14] <- "PzNO2_tb"
 colnames(params_HS3)[15] <- "PzNO2_sigma"
 
+colnames(params_SFO3)[1] <- "MEANO2_C"
+colnames(params_SFO3)[2] <- "MEANO2_k"
 colnames(params_SFO3)[3] <- "MEANO2_sigma"
+colnames(params_SFO3)[4] <- "AMPNO2_C"
+colnames(params_SFO3)[5] <- "AMPNO2_k"
 colnames(params_SFO3)[6] <- "AMPNO2_sigma"
+colnames(params_SFO3)[7] <- "PzNO2_C"
+colnames(params_SFO3)[8] <- "PzNO2_k"
 colnames(params_SFO3)[9] <- "PzNO2_sigma"
-
 
 params_HS4 <- params_HS3 %>% 
   separate_wider_delim(category, delim = ".", names = c("ExpNo", "Type", "Replicate", "Matrix", "Mix", "ID", "Nutrient"))
@@ -325,90 +379,97 @@ params_HS4 <- params_HS3 %>%
 params_SFO4 <- params_SFO3 %>% 
   separate_wider_delim(category, delim = ".", names = c("ExpNo", "Type", "Replicate", "Matrix", "Mix", "ID", "Nutrient"))
 
-
 write.csv(params_HS4, "260424_Aina_HS_parameters.csv", row.names = TRUE)
 write.csv(params_SFO4, "260424_Aina_SFO_parameters.csv", row.names = TRUE)
 ```
 
-Make SUMMARY table
+Make SUMMARY table HS
 ```{r}
 params_HS4_l <- gather(params_HS4, compound, value, MEANO2_C:PzNO2_DT50, factor_key=TRUE)
 params_HS4_lx <- params_HS4_l %>% 
   separate_wider_delim(compound, delim = "_", names = c("compound", "parameter"))
 
+class(params_HS4_lx)
 class(params_HS4_lx$value)
 
-sapply(params_HS4_lx[, c("compound", "ExpNo", "Type", "Matrix", "Mix", "ID", "Nutrient", "parameter")], function(x)
-  length(unique(x)))
-colSums(is.na(params_HS4_lx[, c("compound", "ExpNo", "Type", "Matrix", "Mix", "ID", "Nutrient", "parameter")]))
 
-typeof(params_HS4_ly)
-params_HS4_ly <- do.call(data.frame, params_HS4_lx)
-
-params_HS4_ly <- as.data.frame(params_HS4_lx)
-
-summary_tbl <- params_HS4_ly %>%
-  group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter) %>%
+params_HS4_lx %>%
   summarise(
+    n_compound = n_distinct(compound),
+    n_ExpNo    = n_distinct(ExpNo),
+    n_Type    = n_distinct(Type),
+    n_Matrix    = n_distinct(Matrix),
+    n_Mix    = n_distinct(Mix),
+    n_ID    = n_distinct(ID),
+    n_Nutrient    = n_distinct(Nutrient),
+    n_parameter    = n_distinct(parameter)
+  )
+
+
+summary_tbl_HS <- params_HS4_lx %>%
+  group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter) %>% 
+  dplyr::summarise( #remember to call dplyr or else it is masked and plyr is used instead
     mean = mean(value, na.rm = TRUE),
     sd   = sd(value, na.rm = TRUE),
     n    = sum(!is.na(value)),
     .groups = "drop"
   )
 
-summary_tbl
-str(params_HS4_ly)
-
-sapply(params_HS4_ly, class)
-
-params_HS4_ly %>%
-  summarise(across(
-    c(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter),
-    n_distinct
-  ))
-
-class(params_HS4_ly)
-
-params_HS4_lx |> 
-  group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter) |>
-  summarise(n = n(), .groups = "drop")
-
-
-HS_sum <- params_HS4_lx  %>%
-  summarise(mean_val = mean(value), .by = c(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter))
-
-
-HS_sum <- params_HS4_lx  %>%
-  group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter) %>%
-   summarise(mean_val = mean(value, na.rm = TRUE)
-  )
-
-long_data %>%
-  group_by(category_column) %>%
-  summarise(
-    mean_val = mean(value_column, na.rm = TRUE),
-    total_count = n()
-  )
 ```
 
-
-
-PLOTTING results
+Make summary table SFO
 ```{r}
-#subset(dfsum3, chem %in% c("pH"))
-ggplot(subset(params_HS4_lx, parameter =="DT50"),aes(x=compound, y=value))  +
-  geom_boxplot()+
-  facet_grid(Type~Matrix, scales="free")
+params_SFO4_l <- gather(params_SFO4, compound, value, MEANO2_C:PzNO2_DT50, factor_key=TRUE)
+params_SFO4_lx <- params_SFO4_l %>% 
+  separate_wider_delim(compound, delim = "_", names = c("compound", "parameter"))
+
+class(params_SFO4_lx)
+class(params_SFO4_lx$value)
 
 
-ggplot(subset(params_HS4_lx, as.parameter %in% c(C)), aes(x=compound, y=as.numeric(value)))  +
-  geom_boxplot()
-  
-geom_col( width=0.8, position=position_dodge())+
-  geom_errorbar(aes(x=Station.name, ymin=pmax(xmean-xsd, 0), ymax=xmean+xsd),
-                width=.4,size=0.4, position=position_dodge(width=0.8), col="black")+
+params_SFO4_lx %>%
+  summarise(
+    n_compound = n_distinct(compound),
+    n_ExpNo    = n_distinct(ExpNo),
+    n_Type    = n_distinct(Type),
+    n_Matrix    = n_distinct(Matrix),
+    n_Mix    = n_distinct(Mix),
+    n_ID    = n_distinct(ID),
+    n_Nutrient    = n_distinct(Nutrient),
+    n_parameter    = n_distinct(parameter)
+  )
+
+
+summary_tbl_SFO <- params_SFO4_lx %>%
+  group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter) %>% 
+  dplyr::summarise( #remember to call dplyr or else it is masked and plyr is used instead
+    mean = mean(value, na.rm = TRUE),
+    sd   = sd(value, na.rm = TRUE),
+    n    = sum(!is.na(value)),
+    .groups = "drop"
+  )
+
+```
+
+PLOTTING results HS+SFO
+```{r Exp 1 HS and SFO}
+# 1) effect from water and water + sediment, biotic and abiotic
+dc1 <- subset(summary_tbl_HS, ExpNo =="2")
+dd1 <- subset(summary_tbl_SFO, ExpNo =="2")
+
+ggplot(subset(dc1, parameter =="DT50"),aes(x=compound, y=mean, fill=Matrix))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black"
+  )+ 
   theme_light()+
-  scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  facet_grid(Type~Matrix, scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
   theme(axis.text.y = element_text(size= 16, colour="black"),
         axis.title.x = element_blank(),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -417,11 +478,243 @@ geom_col( width=0.8, position=position_dodge())+
         legend.text=element_text(size=16),
         legend.spacing.x = unit(0.2, 'cm'),
         plot.title = element_text(size = 24, hjust = 0.5),
-        panel.grid.major.x = element_blank(),
-        strip.background = element_blank(),
-        strip.text.x = element_blank())+
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
   theme(legend.position="top")+
-  labs(title = "pH", x = "", y = "pH units")+
+  labs(title = "Experiment 1 - HS", x = "", y = "DT50")
+  coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+  
+ggplot(subset(dd1, parameter =="DT50"),aes(x=compound, y=mean, fill=Matrix))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black"
+  )+ 
+  theme_light()+
+  facet_grid(Type~Matrix, scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "Experiment 1 - SFO", x = "", y = "DT50")
+  coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+
+```
+
+```{r Exp 2 HS and SFO}
+# 2) biotic and abiotic + mixed and single
+dc2 <- subset(summary_tbl_HS, ExpNo =="3")
+dd2 <- subset(summary_tbl_SFO, ExpNo =="3")
+
+ggplot(subset(dc2, parameter =="DT50"),aes(x=compound, y=mean, fill=Mix))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black"
+  )+ 
+  theme_light()+
+  facet_grid(Type~Mix, scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "Experiment 2 - HS (water+sediment)", x = "", y = "DT50")
+  coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+
+ggplot(subset(dd2, parameter =="DT50"),aes(x=compound, y=mean, fill=Mix))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black"
+  )+ 
+  theme_light()+
+  facet_grid(Type~Mix, scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "Experiment 2 - SFO (water+sediment)", x = "", y = "DT50")
+  coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+```
+  
+```{r Exp 3 HS and SFO}  
+#3 biotic and abiotic + mixed and single
+dc3 <- subset(summary_tbl_HS, ExpNo =="4")
+dd3 <- subset(summary_tbl_SFO, ExpNo =="4")
+
+ggplot(subset(dc3, parameter =="DT50"),aes(x=compound, y=mean, fill=ID))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black"
+  )+ 
+  theme_light()+
+  facet_grid(Nutrient~., scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "Experiment 2- HS (water+sediment)", x = "", y = "DT50")
+  coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+  
+ggplot(subset(dd3, parameter =="DT50"),aes(x=compound, y=mean, fill=ID))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black"
+  )+ 
+  theme_light()+
+  facet_grid(Nutrient~., scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "Experiment 2- SFO (water+sediment)", x = "", y = "DT50")
+  coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+  
+```
+
+
+```{r Exp 4 HS and SFO}  
+#4 water or water+sediment, nutrient??
+dc4 <- subset(summary_tbl_HS, ExpNo =="5")
+dd4 <- subset(summary_tbl_SFO, ExpNo =="5")
+
+ggplot(subset(dc4, parameter =="DT50"),aes(x=compound, y=mean, fill=ID))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black"
+  )+ 
+  theme_light()+
+  facet_grid(Nutrient~Matrix, scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "Experiment4- HS (water+sediment)", x = "", y = "DT50")
+  coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+  
+ggplot(subset(dd4, parameter =="DT50"),aes(x=compound, y=mean, fill=ID))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black"
+  )+ 
+  theme_light()+
+  facet_grid(Nutrient~Matrix, scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "Experiment4- SFO (water+sediment)", x = "", y = "DT50")
   coord_cartesian(ylim = c(5, 8.5))+
   scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
 ```
