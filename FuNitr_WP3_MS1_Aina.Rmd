@@ -64,9 +64,6 @@ spl_MEA <- split(
 
 spl_MEA_HS <- spl_MEA[!names(spl_MEA) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
 
-#sum(is.na(dx_A))
-#summary(f_MEA)
-
 #define model
 mod_parents1 <- mkinmod(
   MEANO2 = mkinsub("HS"),
@@ -79,7 +76,7 @@ mod_parents2 <- mkinmod(
 #fit model
 fit_HS_MEANO2 <- mmkin(
   list(mod_parents1),
-  spl_MEA_HS,
+  spl_MEA,
   error_model = "const"
 )
 
@@ -90,7 +87,7 @@ fit_SFO_MEANO2 <- mmkin(
 )
 
 #PLOTTING
-par(mfrow = c(3, 4), mar = c(2, 2, 2, 1)) #sets number of plots per window
+par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
 
 #for (i in 1:65) { #number of plots found from length(fit_HS_PzNO2)
 #  plot(fit_HS_MEANO2[[i]])
@@ -106,12 +103,16 @@ for (i in seq_along(fit_HS_MEANO2)) {
 length(fit_HS_MEANO2)
 
 #PLOTTING
-par(mfrow = c(3, 4), mar = c(2, 2, 2, 1)) #sets number of plots per window
+#set order
+
+
+par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
 
 #for (i in 1:65) { #number of plots found from length(fit_HS_PzNO2)
 #  plot(fit_HS_MEANO2[[i]])
 #}
 
+#SFO model output
 nice_names <- gsub("\\.", " | ", names(spl_MEA)) #to get titles from categorical variables
 
 for (i in seq_along(fit_SFO_MEANO2)) {
@@ -119,9 +120,7 @@ for (i in seq_along(fit_SFO_MEANO2)) {
   title(main = nice_names[i], cex.main = 0.8)
 }
 
-
-length(fit_SFO_MEANO2)
-
+print(unique(nice_names))
 
 #plot(fit_HS_MEANO2)
 #plot(fit_MEA2)
@@ -206,8 +205,33 @@ fit_SFO_AMPNO2 <- mmkin(
   error_model = "const"
 )
 
-#plot(fit_MEA)
-#plot(fit_MEA2)
+#PLOTTING HS
+par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
+
+nice_names <- gsub("\\.", " | ", names(spl_AMP)) #to get titles from categorical variables
+
+for (i in seq_along(fit_HS_AMPNO2)) {
+  plot(fit_HS_AMPNO2[[i]])
+  title(main = nice_names[i], cex.main = 0.8)
+}
+
+
+#PLOTTING 
+par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
+
+#for (i in 1:65) { #number of plots found from length(fit_HS_PzNO2)
+#  plot(fit_HS_MEANO2[[i]])
+#}
+
+#SFO model output
+nice_names <- gsub("\\.", " | ", names(spl_AMP)) #to get titles from categorical variables
+
+for (i in seq_along(fit_SFO_AMPNO2)) {
+  plot(fit_SFO_AMPNO2[[i]])
+  title(main = nice_names[i], cex.main = 0.8)
+}
+
+
 ```
 
 ```{r PZNO2 ALL exp}
@@ -250,12 +274,8 @@ fit_SFO_PzNO2 <- mmkin(
   error_model = "const"
 )
 
-
-par(mfrow = c(3, 4), mar = c(2, 2, 2, 1)) #sets number of plots per window
-
-for (i in 1:66) { #number of plots found from length(fit_HS_PzNO2)
-  plot(fit_HS_PzNO2[[i]])
-}
+#PLOTTING HS
+par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
 
 nice_names <- gsub("\\.", " | ", names(spl_Pz)) #to get titles from categorical variables
 
@@ -265,10 +285,18 @@ for (i in seq_along(fit_HS_PzNO2)) {
 }
 
 
-length(fit_HS_PzNO2)
-#plot(fit_HS_PzNO2[[2]]) #can be used to plot specific single plots
+#PLOTTING 
+par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
 
-#plot(fit_MEA2)
+#SFO model output
+nice_names <- gsub("\\.", " | ", names(spl_Pz)) #to get titles from categorical variables
+
+for (i in seq_along(fit_SFO_PzNO2)) {
+  plot(fit_SFO_PzNO2[[i]])
+  title(main = nice_names[i], cex.main = 0.8)
+}
+
+
 ```
 
 ```{r Extract and gather data HS and SFO}
