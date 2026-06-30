@@ -78,6 +78,7 @@ fits_MEA2 <- mmkin(
   error_model = "const"
 )
 
+endpoints(fits_MEA2[[1]])
 #PLOTTING HS
 par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
 
@@ -268,6 +269,64 @@ get_dt_vals <- function(fit, comp) {
 
 ```
 
+Alt 2
+```{r}
+get_dt_vals <- function(fit, comp) {
+  ep <- endpoints(fit)$distimes
+  
+  # handle empty cases
+  if (is.null(ep) || nrow(ep) == 0) {
+    return(c(
+      DT50 = NA, DT90 = NA,
+      DT50back = NA, DT50_k1 = NA, DT50_k2 = NA
+    ))
+  }
+  
+  ep <- as.data.frame(ep)
+  
+  # if only one compound per fit (your case)
+  if (nrow(ep) == 1) {
+    
+    # extract safely (works for both HS and SFO)
+    get_val <- function(name) {
+      if (name %in% colnames(ep)) ep[1, name] else NA
+    }
+    
+    return(c(
+      DT50      = get_val("DT50"),
+      DT90      = get_val("DT90"),
+      DT50back  = get_val("DT50back"),
+      DT50_k1   = get_val("DT50_k1"),
+      DT50_k2   = get_val("DT50_k2")
+    ))
+  }
+  
+  # fallback (multi-compound case, not needed for you but safe)
+  rn <- trimws(rownames(ep))
+  if (comp %in% rn) {
+    i <- which(rn == comp)
+    
+    get_val <- function(name) {
+      if (name %in% colnames(ep)) ep[i, name] else NA
+    }
+    
+    return(c(
+      DT50      = get_val("DT50"),
+      DT90      = get_val("DT90"),
+      DT50back  = get_val("DT50back"),
+      DT50_k1   = get_val("DT50_k1"),
+      DT50_k2   = get_val("DT50_k2")
+    ))
+  }
+  
+  return(c(
+    DT50 = NA, DT90 = NA,
+    DT50back = NA, DT50_k1 = NA, DT50_k2 = NA
+  ))
+}
+```
+
+
 
 ```{r Extract and gather data HS and SFO}
 #library(tidytable)
@@ -320,10 +379,19 @@ dt_PzNO2  <- do.call(rbind, lapply(fits_Pz, function(f) get_dt_vals(f, "PzNO2"))
 dt_HS <- cbind(
   MEANO2_DT50 = dt_MEANO2[, "DT50"],
   MEANO2_DT90 = dt_MEANO2[, "DT90"],
+  MEANO2_DT50back = dt_MEANO2[, "DT50back"],
+  MEANO2_DT50_k1  = dt_MEANO2[, "DT50_k1"],
+  MEANO2_DT50_k2  = dt_MEANO2[, "DT50_k2"],
   AMPNO2_DT50 = dt_AMPNO2[, "DT50"],
   AMPNO2_DT90 = dt_AMPNO2[, "DT90"],
+  AMPNO2_DT50back = dt_AMPNO2[, "DT50back"],
+  AMPNO2_DT50_k1  = dt_AMPNO2[, "DT50_k1"],
+  AMPNO2_DT50_k2  = dt_AMPNO2[, "DT50_k2"],
   PzNO2_DT50  = dt_PzNO2[, "DT50"],
-  PzNO2_DT90  = dt_PzNO2[, "DT90"]
+  PzNO2_DT90  = dt_PzNO2[, "DT90"],
+  PzNO2_DT50back  = dt_PzNO2[, "DT50back"],
+  PzNO2_DT50_k1   = dt_PzNO2[, "DT50_k1"],
+  PzNO2_DT50_k2   = dt_PzNO2[, "DT50_k2"]
 )
 
 # bind to parameter table
@@ -376,6 +444,12 @@ colnames(params_HS3)[12] <- "PzNO2_k1"
 colnames(params_HS3)[13] <- "PzNO2_k2"
 colnames(params_HS3)[14] <- "PzNO2_tb"
 colnames(params_HS3)[15] <- "PzNO2_sigma"
+colnames(params_HS3)[19] <- "MEANO2_DT50k1"
+colnames(params_HS3)[20] <- "MEANO2_DT50k2"
+colnames(params_HS3)[24] <- "AMPNO2_DT50k1"
+colnames(params_HS3)[25] <- "AMPNO2_DT50k2"
+colnames(params_HS3)[29] <- "PzNO2_DT50k1"
+colnames(params_HS3)[30] <- "PzNO2_DT50k2"
 
 colnames(params_SFO3)[1] <- "MEANO2_C"
 colnames(params_SFO3)[2] <- "MEANO2_k"
@@ -399,10 +473,9 @@ write.csv(params_HS4, "260422_Soil_HS_parameters.csv", row.names = TRUE)
 write.csv(params_SFO4, "260422_Soil_SFO_parameters.csv", row.names = TRUE)
 ```
 
-
 Make SUMMARY table HS
 ```{r}
-params_HS4_l <- gather(params_HS4, compound, value, MEANO2_C:PzNO2_DT50, factor_key=TRUE)
+params_HS4_l <- gather(params_HS4, compound, value, MEANO2_C:PzNO2_DT50k2, factor_key=TRUE)
 params_HS4_lx <- params_HS4_l %>% 
   separate_wider_delim(compound, delim = "_", names = c("compound", "parameter"))
 
