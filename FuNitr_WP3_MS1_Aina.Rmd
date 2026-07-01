@@ -28,13 +28,9 @@ dx_A$value[dx_A$value == 0] <- 0.001 #to replace zeroes. Probably not necessary
 dx_A$name <- revalue(dx_A$name, c("AMP" = "AMPNO2", "NIPZ" = "PzNO2", "MEA"="MEANO2")) ##rename nitramines
 dx_A$time = as.numeric(dx_A$day)
 dx_A$ExpNo <- as.character(dx_A$ExpNo)
+dx_Ax <- subset(dx_A, ExpNo !="5") #messy data from this exp
 ```
-Experiment 1
-- Matrix: Water and water + sediment
-- 3 nitramines
-- biotic and abiotic control
 
-exp 1
 ```{r Exp 1}
 #1) try first with simple exp
 #dx_A1 <- subset(dx_A, ExpNo %in% c("2"))
@@ -44,8 +40,7 @@ exp 1
 
 ```{r MEANO2 ALL exp}
 #subset and split
-f_MEA <- subset(dx_A, name== "MEANO2") #for some reason, only get it to work with one nitramine
-
+f_MEA <- subset(dx_Ax, name== "MEANO2") #for some reason, only get it to work with one nitramine
 #np <- subset(f_MEA, Nutrient == "P-enriched" | ExpNo =="3")
 #f_MEAx <- subset(f_MEA, ExpNo %in% c("2", "3"))
 
@@ -62,7 +57,29 @@ spl_MEA <- split(
     ),
   drop = TRUE)
 
-spl_MEA_HS <- spl_MEA[!names(spl_MEA) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
+#replace non-modelled entries with NAs instead of removing
+#spl_MEA_HS <- spl_MEA  # start from full list
+
+#for (n in bad_names) {
+#  if (n %in% names(spl_MEA)) {
+#    
+#    df <- spl_MEA[[n]]
+#    
+#    # replace all numeric columns with NA
+#    df[] <- lapply(df, function(x) {
+#      if (is.numeric(x)) {
+#        rep(NA, length(x))
+#      } else {
+#        x  # keep non-numeric (e.g. factors, time)
+#      }
+#    })
+#    
+#    spl_MEA[[n]] <- df
+#  }
+#}
+
+spl_MEAx <- spl_MEA[!names(spl_MEA) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
+# "2.abiotic.4.water_sediment.mixed.none.none"
 
 #define model
 mod_parents1 <- mkinmod(
@@ -76,13 +93,13 @@ mod_parents2 <- mkinmod(
 #fit model
 fit_HS_MEANO2 <- mmkin(
   list(mod_parents1),
-  spl_MEA,
+  spl_MEAx,
   error_model = "const"
 )
 
 fit_SFO_MEANO2 <- mmkin(
   list(mod_parents2),
-  spl_MEA,
+  spl_MEAx,
   error_model = "const"
 )
 
@@ -104,8 +121,6 @@ length(fit_HS_MEANO2)
 
 #PLOTTING
 #set order
-
-
 par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
 
 #for (i in 1:65) { #number of plots found from length(fit_HS_PzNO2)
@@ -127,8 +142,7 @@ print(unique(nice_names))
 ```
 
 The following was provided by copilot to identify data that failes HS model. List named "bad names" and retrcated from the analysis
-
-MIGHT NOT BE NEEDED
+MIGHT NOT BE NEEDED - re-evaluate if needed
 ```{r MEANO2 ALL exp}
 hs_results <- lapply(seq_along(spl_MEA), function(i) {
   
@@ -157,8 +171,6 @@ length(hs_failedx)
 
 bad_names <-sapply(hs_failedx, `[[`, "name")
 
-
-
 bad <- hs_failedx[[1]]
 bad$data <- spl_MEA[[bad$name]]
 
@@ -168,7 +180,7 @@ bad_names
 
 ```{r AMPNO2 ALL exp}
 #subset and split
-f_AMP <- subset(dx_A, name== "AMPNO2") #for some reason, only get it to work with one nitramine
+f_AMP <- subset(dx_Ax, name== "AMPNO2") #for some reason, only get it to work with one nitramine
 
 spl_AMP <- split(
   f_AMP,
@@ -183,6 +195,9 @@ spl_AMP <- split(
   drop = TRUE
 )
 
+spl_AMPx <- spl_AMP[!names(spl_AMP) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
+
+
 #define model
 mod_parents1 <- mkinmod(
   AMPNO2 = mkinsub("HS"),
@@ -195,13 +210,13 @@ mod_parents2 <- mkinmod(
 #fit model
 fit_HS_AMPNO2 <- mmkin(
   list(mod_parents1),
-  spl_AMP,
+  spl_AMPx,
   error_model = "const"
 )
 
 fit_SFO_AMPNO2 <- mmkin(
   list(mod_parents2),
-  spl_AMP,
+  spl_AMPx,
   error_model = "const"
 )
 
@@ -214,7 +229,6 @@ for (i in seq_along(fit_HS_AMPNO2)) {
   plot(fit_HS_AMPNO2[[i]])
   title(main = nice_names[i], cex.main = 0.8)
 }
-
 
 #PLOTTING 
 par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
@@ -230,13 +244,11 @@ for (i in seq_along(fit_SFO_AMPNO2)) {
   plot(fit_SFO_AMPNO2[[i]])
   title(main = nice_names[i], cex.main = 0.8)
 }
-
-
 ```
 
 ```{r PZNO2 ALL exp}
 #subset and split
-f_Pz <- subset(dx_A, name== "PzNO2") #for some reason, only get it to work with one nitramine
+f_Pz <- subset(dx_Ax, name== "PzNO2") #for some reason, only get it to work with one nitramine
 
 spl_Pz <- split(
   f_Pz,
@@ -261,16 +273,19 @@ mod_parents2 <- mkinmod(
   PzNO2 = mkinsub("SFO"),
  name = "Soils")
 
+
+spl_Pzx <- spl_Pz[!names(spl_Pz) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
+
 #fit model
 fit_HS_PzNO2 <- mmkin(
   list(mod_parents1),
-  spl_Pz,
+  spl_Pzx,
   error_model = "const"
 )
 
 fit_SFO_PzNO2 <- mmkin(
   list(mod_parents2),
-  spl_Pz,
+  spl_Pzx,
   error_model = "const"
 )
 
@@ -284,7 +299,6 @@ for (i in seq_along(fit_HS_PzNO2)) {
   title(main = nice_names[i], cex.main = 0.8)
 }
 
-
 #PLOTTING 
 par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
 
@@ -295,8 +309,63 @@ for (i in seq_along(fit_SFO_PzNO2)) {
   plot(fit_SFO_PzNO2[[i]])
   title(main = nice_names[i], cex.main = 0.8)
 }
+```
 
-
+copilot helper function to extract DT50 etc-values
+```{r}
+get_dt_vals <- function(fit, comp) {
+  ep <- endpoints(fit)$distimes
+  
+  # handle empty cases
+  if (is.null(ep) || nrow(ep) == 0) {
+    return(c(
+      DT50 = NA, DT90 = NA,
+      DT50back = NA, DT50_k1 = NA, DT50_k2 = NA
+    ))
+  }
+  
+  ep <- as.data.frame(ep)
+  
+  # if only one compound per fit (your case)
+  if (nrow(ep) == 1) {
+    
+    # extract safely (works for both HS and SFO)
+    get_val <- function(name) {
+      if (name %in% colnames(ep)) ep[1, name] else NA
+    }
+    
+    return(c(
+      DT50      = get_val("DT50"),
+      DT90      = get_val("DT90"),
+      DT50back  = get_val("DT50back"),
+      DT50_k1   = get_val("DT50_k1"),
+      DT50_k2   = get_val("DT50_k2")
+    ))
+  }
+  
+  # fallback (multi-compound case, not needed for you but safe)
+  rn <- trimws(rownames(ep))
+  if (comp %in% rn) {
+    i <- which(rn == comp)
+    
+    get_val <- function(name) {
+      if (name %in% colnames(ep)) ep[i, name] else NA
+    }
+    
+    return(c(
+      DT50      = get_val("DT50"),
+      DT90      = get_val("DT90"),
+      DT50back  = get_val("DT50back"),
+      DT50_k1   = get_val("DT50_k1"),
+      DT50_k2   = get_val("DT50_k2")
+    ))
+  }
+  
+  return(c(
+    DT50 = NA, DT90 = NA,
+    DT50back = NA, DT50_k1 = NA, DT50_k2 = NA
+  ))
+}
 ```
 
 ```{r Extract and gather data HS and SFO}
@@ -310,6 +379,7 @@ ex_SFO_AMPNO2 <- fit_SFO_AMPNO2[1]
 ex_SFO_PzNO2 <- fit_SFO_PzNO2[1]
 
 # get ALL fitted parameters
+#class(ex_HS_MEANO2)
 params_HS_MEANO2 <- parms(ex_HS_MEANO2)
 params_HS_AMPNO2 <- parms(ex_HS_AMPNO2)
 params_HS_PzNO2 <- parms(ex_HS_PzNO2)
@@ -319,22 +389,21 @@ params_SFO_AMPNO2 <- parms(ex_SFO_AMPNO2)
 params_SFO_PzNO2 <- parms(ex_SFO_PzNO2)
 
 #Need to fix HS_MEANO2 so that the number of column matches the others
-nrow(params_HS_MEANO2)
+#the following was possinly working, from copilot. Mising columns
+#missing <- setdiff(bad_names, colnames(params_HS_MEANO2))
 
-#the following was possinly working, from copilot
-missing <- setdiff(bad_names, colnames(params_HS_MEANO2))
+#if (length(missing) > 0) {
+#  params_HS_MEANO2 <- cbind(
+#    params_HS_MEANO2,
+#    matrix(
+#      NA,
+#      nrow = nrow(params_HS_MEANO2),
+#    ncol = length(missing),
+#      dimnames = list(NULL, bad_names)
+#    ))
+#}
 
-if (length(missing) > 0) {
-  params_HS_MEANO2 <- cbind(
-    params_HS_MEANO2,
-    matrix(
-      NA,
-      nrow = nrow(params_HS_MEANO2),
-      ncol = length(missing),
-      dimnames = list(NULL, bad_names)
-    )
-  )
-}
+#is.na(params_HS_MEANO2)
 
 #list
 params_list_HS <- list(
@@ -350,24 +419,73 @@ params_list_SFO <- list(
 params_HS <- do.call(rbind, params_list_HS)
 params_SFO <- do.call(rbind, params_list_SFO)
 
-#params_SFOx <- bind_rows(params_list_SFO)
 
+lapply(params_list_SFO, length)
+lapply(params_list_HS, names)
+
+
+#params_SFOx <- bind_rows(params_list_SFO)
 #params_HS[, c(1, 3, 5, 2, 4, 6)]
 params_HS1 <- t(params_HS)
 
 #params_SFO[, c(1, 3, 5, 2, 4, 6)]
 params_SFO1 <- t(params_SFO)
 
-params_HS2 <- cbind(params_HS1, MEANO2_DT50 = params_HS1[, 4] + (0.693/params_HS1[, 3]),
-                     AMPNO2_DT50= params_HS1[, 9] + (0.693/params_HS1[, 8]),
-                                PzNO2_DT50= params_HS1[, 14] + (0.693/params_HS1[, 13]))
-#params_HS2<- params_HS2[c(1, 3, 5, 2, 4, 6),]
+#old version from soils
+dt_MEANO2 <- do.call(rbind, lapply(fit_HS_MEANO2, function(f) get_dt_vals(f, "MEANO2")))
+dt_AMPNO2 <- do.call(rbind, lapply(fit_HS_AMPNO2, function(f) get_dt_vals(f, "AMPNO2")))
+dt_PzNO2  <- do.call(rbind, lapply(fit_HS_PzNO2, function(f) get_dt_vals(f, "PzNO2")))
 
-params_SFO2 <- cbind(params_SFO1, MEANO2_DT50 = (0.693/params_SFO1[, 2]), #no lag phase for SFO
-                                AMPNO2_DT50= (0.693/params_SFO1[, 5]),
-                                PzNO2_DT50= (0.693/params_SFO1[, 8]))
+# combine DT values (aligned by row order)
+dt_HS <- cbind(
+  MEANO2_DT50 = dt_MEANO2[, "DT50"],
+  MEANO2_DT90 = dt_MEANO2[, "DT90"],
+  MEANO2_DT50back = dt_MEANO2[, "DT50back"],
+  MEANO2_DT50_k1  = dt_MEANO2[, "DT50_k1"],
+  MEANO2_DT50_k2  = dt_MEANO2[, "DT50_k2"],
+  AMPNO2_DT50 = dt_AMPNO2[, "DT50"],
+  AMPNO2_DT90 = dt_AMPNO2[, "DT90"],
+  AMPNO2_DT50back = dt_AMPNO2[, "DT50back"],
+  AMPNO2_DT50_k1  = dt_AMPNO2[, "DT50_k1"],
+  AMPNO2_DT50_k2  = dt_AMPNO2[, "DT50_k2"],
+  PzNO2_DT50  = dt_PzNO2[, "DT50"],
+  PzNO2_DT90  = dt_PzNO2[, "DT90"],
+  PzNO2_DT50back  = dt_PzNO2[, "DT50back"],
+  PzNO2_DT50_k1   = dt_PzNO2[, "DT50_k1"],
+  PzNO2_DT50_k2   = dt_PzNO2[, "DT50_k2"]
+)
+
+# bind to parameter table
+params_HS2 <- cbind(params_HS1, dt_HS)
+
+
+nrow(params_HS1)
+nrow(dt_HS)
+
+# keep your ordering
+#params_HS2 <- params_HS2[c(1, 3, 5, 2, 4, 6),]
+
+
+# --- Extract DTs from endpoints (SFO) ---
+dt_MEANO2x <- do.call(rbind, lapply(fit_SFO_MEANO2, function(f) get_dt_vals(f, "MEANO2")))
+dt_AMPNO2x <- do.call(rbind, lapply(fit_SFO_AMPNO2, function(f) get_dt_vals(f, "AMPNO2")))
+dt_PzNO2x  <- do.call(rbind, lapply(fit_SFO_PzNO2, function(f) get_dt_vals(f, "PzNO2")))
+
+# combine DT values
+dt_SFO <- cbind(
+  MEANO2_DT50 = dt_MEANO2x[, "DT50"],
+  MEANO2_DT90 = dt_MEANO2x[, "DT90"],
+  AMPNO2_DT50 = dt_AMPNO2x[, "DT50"],
+  AMPNO2_DT90 = dt_AMPNO2x[, "DT90"],
+  PzNO2_DT50  = dt_PzNO2x[, "DT50"],
+  PzNO2_DT90  = dt_PzNO2x[, "DT90"]
+)
+
+# bind to parameter table
+params_SFO2 <- cbind(params_SFO1, dt_SFO)
+
+
 #params_SFO2<- params_SFO2[c(1, 3, 5, 2, 4, 6),]
-
 params_HS3 <- as.data.frame(params_HS2)
 params_HS3$category <- as.factor(rownames(params_HS3))
 
@@ -390,6 +508,12 @@ colnames(params_HS3)[12] <- "PzNO2_k1"
 colnames(params_HS3)[13] <- "PzNO2_k2"
 colnames(params_HS3)[14] <- "PzNO2_tb"
 colnames(params_HS3)[15] <- "PzNO2_sigma"
+colnames(params_HS3)[19] <- "MEANO2_DT50k1"
+colnames(params_HS3)[20] <- "MEANO2_DT50K2"
+colnames(params_HS3)[24] <- "AMPNO2_DT50k1"
+colnames(params_HS3)[25] <- "AMPNO2_DT50K2"
+colnames(params_HS3)[29] <- "PzNO2_DT50k1"
+colnames(params_HS3)[30] <- "PzNO2_DT50K2"
 
 colnames(params_SFO3)[1] <- "MEANO2_C"
 colnames(params_SFO3)[2] <- "MEANO2_k"
@@ -495,7 +619,7 @@ ggplot(subset(dc1, parameter =="DT50"),aes(x=compound, y=mean, fill=Matrix))+
     col = "black"
   )+ 
   theme_light()+
-  facet_grid(Type~Matrix, scales="free")+
+  #facet_grid(Type~Matrix, scales="free")+
   #scale_y_log10()+
   #scale_fill_manual(values = c("orange", "dodgerblue2"))+
   theme(axis.text.y = element_text(size= 16, colour="black"),
