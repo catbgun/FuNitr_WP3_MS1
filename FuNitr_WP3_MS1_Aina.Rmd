@@ -12,11 +12,13 @@ knitr::opts_chunk$set(echo = TRUE)
 ```{r packages}
 #install.packages("mkin")
 #install.packages("Rtools")
+library("plyr")
 library("dplyr") #to revalue column name
 library("mkin")
-library("plyr")
-library("tidyverse") #creating table with results
-library("magrittr")
+library("tidyr")
+
+#library("tidyverse") #creating table with results
+#library("magrittr")
 ```
 
 Here, the time component is in days
@@ -40,7 +42,7 @@ dx_Ax <- subset(dx_A, ExpNo !="5") #messy data from this exp
 
 ```{r MEANO2 ALL exp}
 #subset and split
-f_MEA <- subset(dx_Ax, name== "MEANO2") #for some reason, only get it to work with one nitramine
+f_MEA <- subset(dx_Ax, name== "MEANO2"& Group == "biotic") #for some reason, only get it to work with one nitramine
 #np <- subset(f_MEA, Nutrient == "P-enriched" | ExpNo =="3")
 #f_MEAx <- subset(f_MEA, ExpNo %in% c("2", "3"))
 
@@ -93,13 +95,13 @@ mod_parents2 <- mkinmod(
 #fit model
 fit_HS_MEANO2 <- mmkin(
   list(mod_parents1),
-  spl_MEAx,
+  spl_MEA,
   error_model = "const"
 )
 
 fit_SFO_MEANO2 <- mmkin(
   list(mod_parents2),
-  spl_MEAx,
+  spl_MEA,
   error_model = "const"
 )
 
@@ -109,7 +111,6 @@ par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
 #for (i in 1:65) { #number of plots found from length(fit_HS_PzNO2)
 #  plot(fit_HS_MEANO2[[i]])
 #}
-
 nice_names <- gsub("\\.", " | ", names(spl_MEA)) #to get titles from categorical variables
 
 for (i in seq_along(fit_HS_MEANO2)) {
@@ -136,12 +137,27 @@ for (i in seq_along(fit_SFO_MEANO2)) {
 }
 
 print(unique(nice_names))
+graphics.off()
+#standard plot with residuals - works only when controls are excluded
+#plot(fit_SFO_MEANO2) #plotting for experiment 4 only works for nutrient P-enriched because theres too many plots in one graphics, need to split like below. 
+#plot(fit_HS_MEANO2)
+
+#dev.off()
+plot(fit_SFO_MEANO2[, 1:6])
+plot(fit_SFO_MEANO2[, 7:12])
+plot(fit_SFO_MEANO2[, 13:18])
+plot(fit_SFO_MEANO2[, 19:24])
+
+plot(fit_HS_MEANO2[, 1:6])
+plot(fit_HS_MEANO2[, 7:12])
+plot(fit_HS_MEANO2[, 13:18])
+plot(fit_HS_MEANO2[, 19:24])
 
 #plot(fit_HS_MEANO2)
 #plot(fit_MEA2)
 ```
 
-The following was provided by copilot to identify data that failes HS model. List named "bad names" and retrcated from the analysis
+The following was provided by copilot to identify data that failes HS model. List named "bad names" and retrcated from the analysis <- will most likely not use HS here anyways
 MIGHT NOT BE NEEDED - re-evaluate if needed
 ```{r MEANO2 ALL exp}
 hs_results <- lapply(seq_along(spl_MEA), function(i) {
@@ -180,7 +196,7 @@ bad_names
 
 ```{r AMPNO2 ALL exp}
 #subset and split
-f_AMP <- subset(dx_Ax, name== "AMPNO2") #for some reason, only get it to work with one nitramine
+f_AMP <- subset(dx_Ax, name== "AMPNO2"& Group == "biotic" ) #for some reason, only get it to work with one nitramine
 
 spl_AMP <- split(
   f_AMP,
@@ -195,7 +211,7 @@ spl_AMP <- split(
   drop = TRUE
 )
 
-spl_AMPx <- spl_AMP[!names(spl_AMP) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
+#spl_AMPx <- spl_AMP[!names(spl_AMP) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
 
 
 #define model
@@ -210,13 +226,13 @@ mod_parents2 <- mkinmod(
 #fit model
 fit_HS_AMPNO2 <- mmkin(
   list(mod_parents1),
-  spl_AMPx,
+  spl_AMP,
   error_model = "const"
 )
 
 fit_SFO_AMPNO2 <- mmkin(
   list(mod_parents2),
-  spl_AMPx,
+  spl_AMP,
   error_model = "const"
 )
 
@@ -244,11 +260,28 @@ for (i in seq_along(fit_SFO_AMPNO2)) {
   plot(fit_SFO_AMPNO2[[i]])
   title(main = nice_names[i], cex.main = 0.8)
 }
+
+#standard plot with residuals - works only when controls are excluded
+#plot(fit_SFO_AMPNO2)
+#plot(fit_HS_AMPNO2)
+
+#the following for exp 4 only
+dev.off()
+plot(fit_SFO_AMPNO2[, 1:6])
+plot(fit_SFO_AMPNO2[, 7:12])
+plot(fit_SFO_AMPNO2[, 13:18])
+plot(fit_SFO_AMPNO2[, 19:24])
+
+plot(fit_HS_AMPNO2[, 1:6])
+plot(fit_HS_AMPNO2[, 7:12])
+plot(fit_HS_AMPNO2[, 13:18])
+plot(fit_HS_AMPNO2[, 19:24])
+
 ```
 
 ```{r PZNO2 ALL exp}
 #subset and split
-f_Pz <- subset(dx_Ax, name== "PzNO2") #for some reason, only get it to work with one nitramine
+f_Pz <- subset(dx_Ax, name== "PzNO2"& Group == "biotic") #for some reason, only get it to work with one nitramine
 
 spl_Pz <- split(
   f_Pz,
@@ -273,25 +306,23 @@ mod_parents2 <- mkinmod(
   PzNO2 = mkinsub("SFO"),
  name = "Soils")
 
-
-spl_Pzx <- spl_Pz[!names(spl_Pz) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
+#spl_Pzx <- spl_Pz[!names(spl_Pz) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
 
 #fit model
 fit_HS_PzNO2 <- mmkin(
   list(mod_parents1),
-  spl_Pzx,
+  spl_Pz,
   error_model = "const"
 )
 
 fit_SFO_PzNO2 <- mmkin(
   list(mod_parents2),
-  spl_Pzx,
+  spl_Pz,
   error_model = "const"
 )
 
 #PLOTTING HS
 par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
-
 nice_names <- gsub("\\.", " | ", names(spl_Pz)) #to get titles from categorical variables
 
 for (i in seq_along(fit_HS_PzNO2)) {
@@ -309,6 +340,22 @@ for (i in seq_along(fit_SFO_PzNO2)) {
   plot(fit_SFO_PzNO2[[i]])
   title(main = nice_names[i], cex.main = 0.8)
 }
+
+#standard plot with residuals - works only when controls are excluded
+plot(fit_SFO_PzNO2)
+plot(fit_HS_PzNO2)
+
+#the following for exp 4 only
+dev.off()
+plot(fit_SFO_PzNO2[, 1:6])
+plot(fit_SFO_PzNO2[, 7:12])
+plot(fit_SFO_PzNO2[, 13:18])
+plot(fit_SFO_PzNO2[, 19:24])
+
+plot(fit_HS_PzNO2[, 1:6])
+plot(fit_HS_PzNO2[, 7:12])
+plot(fit_HS_PzNO2[, 13:18])
+plot(fit_HS_PzNO2[, 19:24])
 ```
 
 copilot helper function to extract DT50 etc-values
@@ -368,6 +415,59 @@ get_dt_vals <- function(fit, comp) {
 }
 ```
 
+```{r model validation}
+#df_HS <- read.csv("260422_Soil_HS_parameters.csv") from soil, must be replaced with water-files
+#df_SFO <- read.csv("260422_Soil_SFO_parameters.csv")from soil, must be replaced with water-files
+
+AIC(fit_HS_MEANO2[1, 1])
+
+library(purrr)
+get_aic_mmkin <- function(mmkin_obj, obj_name) {
+
+  nr <- nrow(mmkin_obj)
+  nc <- ncol(mmkin_obj)
+
+  res <- data.frame()
+
+  for(i in seq_len(nr)) {
+    for(j in seq_len(nc)) {
+
+      fit <- mmkin_obj[i, j]
+
+      aic_value <- tryCatch(
+        AIC(fit),
+        error = function(e) NA
+      )
+
+      res <- rbind(
+        res,
+        data.frame(
+          Object = obj_name,
+          Row = rownames(mmkin_obj)[i],
+          Model = colnames(mmkin_obj)[j],
+          AIC = aic_value
+        )
+      )
+    }
+  }
+
+  res
+}
+
+AIC_table <- rbind(
+  get_aic_mmkin(fit_HS_MEANO2, "MEA HS"),
+  get_aic_mmkin(fit_HS_AMPNO2, "AMP HS"),
+  get_aic_mmkin(fit_HS_PzNO2, "PZ HS"),
+  get_aic_mmkin(fit_SFO_MEANO2, "MEA SFO"),
+  get_aic_mmkin(fit_SFO_AMPNO2, "AMP SFO"),
+  get_aic_mmkin(fit_SFO_PzNO2, "Pz SFO")
+)
+
+print(AIC_table)
+write.csv(AIC_table, "260805_water_AIC.csv", row.names = TRUE)
+```
+
+Extract and gather output data
 ```{r Extract and gather data HS and SFO}
 # extract mkinfit objects
 ex_HS_MEANO2 <- fit_HS_MEANO2[1]
@@ -388,22 +488,22 @@ params_SFO_MEANO2 <- parms(ex_SFO_MEANO2)
 params_SFO_AMPNO2 <- parms(ex_SFO_AMPNO2)
 params_SFO_PzNO2 <- parms(ex_SFO_PzNO2)
 
-#Need to fix HS_MEANO2 so that the number of column matches the others
+#Need to fix HS_MEANO2 so that the number of column matches the others <- this most likely didnt work and instead the failing sets were extracted from all?
 #the following was possinly working, from copilot. Mising columns
-#missing <- setdiff(bad_names, colnames(params_HS_MEANO2))
+missing <- setdiff(bad_names, colnames(params_HS_MEANO2))
 
-#if (length(missing) > 0) {
-#  params_HS_MEANO2 <- cbind(
-#    params_HS_MEANO2,
-#    matrix(
-#      NA,
-#      nrow = nrow(params_HS_MEANO2),
-#    ncol = length(missing),
-#      dimnames = list(NULL, bad_names)
-#    ))
-#}
+if (length(missing) > 0) {
+  params_HS_MEANO2 <- cbind(
+    params_HS_MEANO2,
+    matrix(
+      NA,
+      nrow = nrow(params_HS_MEANO2),
+    ncol = length(missing),
+      dimnames = list(NULL, bad_names)
+    ))
+}
 
-#is.na(params_HS_MEANO2)
+is.na(params_HS_MEANO2)
 
 #list
 params_list_HS <- list(
@@ -420,8 +520,8 @@ params_HS <- do.call(rbind, params_list_HS)
 params_SFO <- do.call(rbind, params_list_SFO)
 
 
-lapply(params_list_SFO, length)
-lapply(params_list_HS, names)
+#lapply(params_list_SFO, length)
+#lapply(params_list_HS, names)
 
 
 #params_SFOx <- bind_rows(params_list_SFO)
@@ -457,7 +557,6 @@ dt_HS <- cbind(
 
 # bind to parameter table
 params_HS2 <- cbind(params_HS1, dt_HS)
-
 
 nrow(params_HS1)
 nrow(dt_HS)
@@ -544,7 +643,6 @@ params_HS4_lx <- params_HS4_l %>%
 class(params_HS4_lx)
 class(params_HS4_lx$value)
 
-
 params_HS4_lx %>%
   summarise(
     n_compound = n_distinct(compound),
@@ -557,7 +655,6 @@ params_HS4_lx %>%
     n_parameter    = n_distinct(parameter)
   )
 
-
 summary_tbl_HS <- params_HS4_lx %>%
   group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter) %>% 
   dplyr::summarise( #remember to call dplyr or else it is masked and plyr is used instead
@@ -566,6 +663,8 @@ summary_tbl_HS <- params_HS4_lx %>%
     n    = sum(!is.na(value)),
     .groups = "drop"
   )
+
+write.csv(summary_tbl_HS, "260812_Aina_HS_parameters_SUMMARY.csv", row.names = TRUE)
 
 ```
 
@@ -601,23 +700,106 @@ summary_tbl_SFO <- params_SFO4_lx %>%
     .groups = "drop"
   )
 
+write.csv(summary_tbl_SFO, "260812_Aina_SFO_parameters_SUMMARY.csv", row.names = TRUE)
 ```
 
-PLOTTING results HS+SFO
-```{r Exp 1 HS and SFO}
-# 1) effect from water and water + sediment, biotic and abiotic
-dc1 <- subset(summary_tbl_HS, ExpNo =="2")
-dd1 <- subset(summary_tbl_SFO, ExpNo =="2")
+MERGE to create dataset with correct HS or SFO for each conditions
+```{r}
+ncol(params_HS4_lx)
+ncol(params_SFO4_lx)
 
-ggplot(subset(dc1, parameter =="DT50"),aes(x=compound, y=mean, fill=Matrix))+
+#add model type
+params_HS4_lx$Model <- factor(c("HS"))
+params_SFO4_lx$Model <- factor(c("SFO"))
+
+#combine the two datsets, selecting only necessary columns
+combined_data <- rbind(
+  params_HS4_lx[, c("ExpNo", "Type", "Replicate", "Matrix", "Mix", "ID", "Nutrient", "compound", "parameter", "value", "Model")],
+  params_SFO4_lx[, c("ExpNo", "Type", "Replicate", "Matrix", "Mix", "ID", "Nutrient", "compound", "parameter", "value", "Model")]
+)
+
+```
+
+SELECT which model parameter to choose for the specific
+- how to deal with the slightly different names for e.g. dt50s, or perhaps it wont matter
+```{r select model type for individual parameter extraction} 
+selected <- combined_data %>% 
+  filter((ExpNo =="2"& compound == "MEANO2" & Matrix == "water" & Model == "HS") |
+           (ExpNo =="2"& compound == "MEANO2" & Matrix == "water_sediment" & Model == "SFO") |
+           (ExpNo =="2"& compound == "AMPNO2" & Matrix == "water" & Model == "HS") |
+           (ExpNo =="2"& compound == "AMPNO2" & Matrix == "water_sediment" & Model == "SFO") |
+           (ExpNo =="2"& compound == "PzNO2" & Model == "SFO") |
+           (ExpNo =="3"& compound == "MEANO2" & Model == "HS") |
+           (ExpNo =="3"& compound == "AMPNO2" & Model == "HS") |
+           (ExpNo =="3"& compound == "PzNO2" & Model == "HS") |
+           (ExpNo =="4"& compound == "MEANO2" & Model == "SFO") |
+           (ExpNo =="4"& compound == "AMPNO2" & ID == "NP3" & Model == "SFO") |
+           (ExpNo =="4"& compound == "AMPNO2" & ID == "NP7" & Model == "HS") |
+           (ExpNo =="4"& compound == "AMPNO2" & ID == "B3" & Model == "SFO") |
+          (ExpNo =="4"& compound == "AMPNO2" & ID == "B4" & Model == "HS") |
+          (ExpNo =="4"& compound == "AMPNO2" & ID == "N3" & Model == "HS") |
+           (ExpNo =="4"& compound == "AMPNO2" & ID == "N4" & Model == "HS") |
+           (ExpNo =="4"& compound == "PzNO2" & Model == "SFO"))
+
+
+#Select which model parameters to analyse further and to align parameter names between HS and SFO
+print(unique(selected$parameter))
+# Extract rows matching MULTIPLE specific categories
+extracted_rows <- selected %>% 
+  filter(parameter %in% c("C", "k1", "k2", "tb", "sigma", "DT50", "k"))
+#nrow(selected)
+#nrow(extracted_rows)
+
+#rename k2 to k, to match between the two model outputs (?)
+levels(extracted_rows$parameter)[levels(extracted_rows$parameter) == "k2"] <- "k"
+```
+
+Make summary table for combined HS-SFO dataset for mutual plotting
+```{r}
+extracted_rows %>%
+  summarise(
+    n_compound = n_distinct(compound),
+    n_ExpNo    = n_distinct(ExpNo),
+    n_Type    = n_distinct(Type),
+    n_Matrix    = n_distinct(Matrix),
+    n_Mix    = n_distinct(Mix),
+    n_ID    = n_distinct(ID),
+    n_Nutrient    = n_distinct(Nutrient),
+    n_parameter    = n_distinct(parameter),
+    n_Model    = n_distinct(Model)
+  )
+
+
+summary_extracted_rows <- extracted_rows %>%
+  group_by(compound, ExpNo, Type, Matrix, Mix, ID, Nutrient, parameter, Model) %>% 
+  dplyr::summarise( #remember to call dplyr or else it is masked and plyr is used instead
+    mean = mean(value, na.rm = TRUE),
+    sd   = sd(value, na.rm = TRUE),
+    n    = sum(!is.na(value)),
+    .groups = "drop"
+  )
+
+#write.csv(summary_tbl_SFO, "260812_Aina_SFO_parameters_SUMMARY.csv", row.names = TRUE)
+
+
+```
+
+```{r PLOTTING}
+d1 <- subset(summary_extracted_rows, ExpNo =="2")
+d2 <- subset(summary_extracted_rows, ExpNo =="3")
+d3 <- subset(summary_extracted_rows, ExpNo =="4")
+
+library(ggplot2)
+
+#water versus sediment water
+ggplot(subset(d1, parameter =="DT50"),aes(x=compound, y=mean, fill=Matrix))+
   geom_col( width=0.8, position=position_dodge())+
   geom_errorbar(
     aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
     width = .4,
     linewidth = 0.4,
     position = position_dodge(width = 0.8),
-    col = "black"
-  )+ 
+    col = "black") +
   theme_light()+
   #facet_grid(Type~Matrix, scales="free")+
   #scale_y_log10()+
@@ -635,9 +817,168 @@ ggplot(subset(dc1, parameter =="DT50"),aes(x=compound, y=mean, fill=Matrix))+
         strip.text.x = element_text(size=14),
         strip.text.y = element_text(size=14))+
   theme(legend.position="top")+
-  labs(title = "Experiment 1 - HS", x = "", y = "DT50")
+  labs(title = "DT50", x = "", y = "DT50")
+  scale_y_discrete(limits=rev)
+  scale_y_continuous()coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+  
+#Mixed NAs versus separate
+ggplot(subset(d2, parameter =="DT50"),aes(x=compound, y=mean, fill=Mix))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black") +
+  theme_light()+
+  facet_grid(compound~., scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "Effect from mixing", x = "", y = "DT50")
   coord_cartesian(ylim = c(5, 8.5))+
   scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+  
+   # 1. Define your custom order
+custom_order <- c("B3", "N3", "NP3", "B4", "N4", "NP7")
+
+# 2. Convert the column to a factor with those levels
+d3$ID <- factor(d3$ID, levels = custom_order)
+  
+#Effect from P and adaptation?
+ggplot(subset(d3, parameter == "DT50" & compound == "PzNO2"& ID %in% c("B3", "N3", "NP3")),aes(x=ID, y=mean, fill=ID))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black") +
+  theme_light()+
+  facet_grid(compound~., scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "adaptation", x = "", y = "DT50")+
+  scale_fill_manual(values = c("orange", "darkred", "darkgreen", "orange", "darkred", "darkgreen"))
+    coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+  
+  
+ggplot(subset(dd1, parameter =="DT50"),aes(x=compound, y=mean, fill=Matrix))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black"
+  )+ 
+  theme_light()+
+  facet_grid(Type~Matrix, scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "Experiment 1 - SFO", x = "", y = "DT50")
+  coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+
+
+
+
+```
+
+
+
+
+
+
+PLOTTING results HS+SFO
+```{r Exp 1 HS and SFO}
+# 1) effect from water and water + sediment, biotic and abiotic
+dc1 <- subset(summary_tbl_HS, ExpNo =="2")
+dc2 <- subset(summary_tbl_HS, ExpNo =="3")
+dc3 <- subset(summary_tbl_HS, ExpNo =="4")
+
+dd1 <- subset(summary_tbl_SFO, ExpNo =="2")
+
+
+  
+  
+print(unique(dc3$ID ))
+    # 1. Define your custom order
+custom_order <- c("B3", "N3", "NP3", "B4", "N4", "NP7")
+
+# 2. Convert the column to a factor with those levels
+dc3$ID <- factor(dc3$ID, levels = custom_order)
+  
+#Effect from P and adaptation?
+ggplot(subset(dc3, parameter =="DT50"),aes(x=ID, y=mean, fill=ID))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black") +
+  theme_light()+
+  facet_grid(compound~., scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "Experiment 2 - HS", x = "", y = "DT50")
+  coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+  
   
 ggplot(subset(dd1, parameter =="DT50"),aes(x=compound, y=mean, fill=Matrix))+
   geom_col( width=0.8, position=position_dodge())+
@@ -850,7 +1191,7 @@ ggplot(subset(dd4, parameter =="DT50"),aes(x=compound, y=mean, fill=ID))+
     col = "black"
   )+ 
   theme_light()+
-  facet_grid(Nutrient~Matrix, scales="free")+
+  #facet_grid(Nutrient~Matrix, scales="free")+
   #scale_y_log10()+
   #scale_fill_manual(values = c("orange", "dodgerblue2"))+
   theme(axis.text.y = element_text(size= 16, colour="black"),
