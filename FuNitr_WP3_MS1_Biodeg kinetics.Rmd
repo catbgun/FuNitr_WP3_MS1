@@ -427,6 +427,138 @@ write.csv(params_HS4, "260422_Soil_HS_parameters.csv", row.names = TRUE)
 write.csv(params_SFO4, "260422_Soil_SFO_parameters.csv", row.names = TRUE)
 ```
 
+Prepare for mering
+```{r to long format}
+params_HS4s_l <- gather(params_HS4, compound, value, MEANO2_C:PzNO2_DT50k2, factor_key=TRUE)
+params_HS4s_lx <- params_HS4_l %>% 
+  separate_wider_delim(compound, delim = "_", names = c("compound", "parameter"))
+
+colnames(params_SFO4)
+params_SFO4s_l <- gather(params_SFO4, compound, value, MEANO2_C:PzNO2_DT90, factor_key=TRUE)
+params_SFO4s_lx <- params_SFO4s_l %>% 
+  separate_wider_delim(compound, delim = "_", names = c("compound", "parameter"))
+```
+
+MERGE to create dataset with correct HS or SFO for each conditions
+```{r}
+ncol(params_HS4s_lx)
+ncol(params_SFO4s_lx)
+
+#combine the two datsets, selecting only necessary columns
+combined_data <- rbind(
+  params_HS4s_lx[, c("Oxygen", "Replicate", "Model", "compound", "parameter", "value")],
+  params_SFO4s_lx[, c("Oxygen", "Replicate", "Model", "compound", "parameter", "value")]
+)
+```
+
+SELECT which model parameter to choose for the specific
+- how to deal with the slightly different names for e.g. dt50s, or perhaps it wont matter
+```{r select model type for individual parameter extraction} 
+selecteds <- combined_data %>% 
+  filter((compound == "MEANO2" & Oxygen == "Aerob" & Model == "HS") |
+           (compound == "MEANO2" & Oxygen == "Anaerob" & Model == "SFO") |
+            (compound == "AMPNO2" & Oxygen == "Aerob" & Model == "HS") |
+            (compound == "AMPNO2" & Oxygen == "Anaerob" & Model == "SFO") |
+            (compound == "PzNO2" & Oxygen == "Aerob" & Model == "HS") |
+            (compound == "PzNO2" & Oxygen == "Anaerob" & Model == "SFO"))
+
+#Select which model parameters to analyse further and to align parameter names between HS and SFO
+print(unique(selecteds$parameter))
+# Extract rows matching MULTIPLE specific categories
+extracteds_rows <- selecteds %>% 
+  filter(parameter %in% c("C", "k1", "k2", "tb", "sigma", "DT50", "k"))
+#nrow(selected)
+#nrow(extracted_rows)
+
+#rename k2 to k, to match between the two model outputs (?)
+levels(extracteds_rows$parameter)[levels(extracteds_rows$parameter) == "k2"] <- "k"
+```
+
+Make summary table for combined HS-SFO dataset for mutual plotting
+```{r}
+extracteds_rows %>%
+  summarise(
+    n_compound = n_distinct(Oxygen),
+    n_ExpNo    = n_distinct(Replicate),
+    n_Type    = n_distinct(Model),
+    n_Matrix    = n_distinct(compound),
+    n_Mix    = n_distinct(parameter))
+
+summary_extracteds_rows <- extracteds_rows %>%
+  group_by(compound, Oxygen, parameter, Model) %>% 
+  dplyr::summarise( #remember to call dplyr or else it is masked and plyr is used instead
+    mean = mean(value, na.rm = TRUE),
+    sd   = sd(value, na.rm = TRUE),
+    n    = sum(!is.na(value)),
+    .groups = "drop"
+  )
+
+#write.csv(summary_tbl_SFO, "260812_Aina_SFO_parameters_SUMMARY.csv", row.names = TRUE)
+```
+PLOTTING
+```{r}
+#d1 <- subset(summary_extracteds_rows, ExpNo =="2")
+#d2 <- subset(summary_extracteds_rows, ExpNo =="3")
+#d3 <- subset(summary_extracteds_rows, ExpNo =="4")
+
+library(ggplot2)
+
+#water versus sediment water
+ggplot(subset(summary_extracteds_rows, parameter =="DT50"),aes(x=compound, y=mean, fill=compound))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black") +
+  theme_light()+
+  facet_grid(Oxygen~., scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "DT50", x = "", y = "DT50")
+  scale_y_discrete(limits=rev)
+  scale_y_continuous()coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Evaluate the model fit. Is HS or SFO better fitted? HS may look better. 
 Step‑by‑step assessment workflow
 1) Compare AIC/BIC
