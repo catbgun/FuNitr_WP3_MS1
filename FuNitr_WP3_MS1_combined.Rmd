@@ -1,0 +1,77 @@
+---
+title: "260818_combined soil water"
+output: html_document
+date: "2026-08-18"
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+#water is called: summary_extracted_rows
+#soil is called: summary_extracteds_rows
+
+colnames(summary_extracted_rows)
+colnames(summary_extracteds_rows)
+#soil is more simple in structure. 
+#ectract only certain water-conditions and simplify to match soil
+
+ws <- subset(summary_extracted_rows, ExpNo =="2")
+
+#specify system type before merging
+summary_extracteds_rows$Matrix <- as.factor("Soil")
+ws$Oxygen <- as.factor("Aerob")
+
+#combine the two datsets, selecting only necessary columns
+hoppi <- rbind(
+  ws[, c("Matrix", "compound", "Oxygen", "parameter", "Model", "mean",  "sd","n" )],
+  summary_extracteds_rows[, c("Matrix", "compound", "Oxygen", "parameter", "Model",  "mean",  "sd", "n"  )]
+)
+
+
+```
+
+PLOTTING
+
+```{r}
+Hoppi_O2 <- subset(hoppi, Oxygen =="Aerob")
+
+library(ggplot2)
+
+Hoppi_O2$compound <- factor(Hoppi_O2$compound, levels = c("MEANO2", "AMPNO2", "PzNO2"))
+
+#water versus sediment water
+ggplot(subset(Hoppi_O2, parameter =="DT50"),aes(x=Matrix, y=mean, fill=compound))+
+  geom_col( width=0.8, position=position_dodge())+
+  geom_errorbar(
+    aes(ymin = pmax(mean - sd, 0), ymax = mean + sd),
+    width = .4,
+    linewidth = 0.4,
+    position = position_dodge(width = 0.8),
+    col = "black") +
+  theme_light()+
+  #facet_grid(Type~Matrix, scales="free")+
+  #scale_y_log10()+
+  #scale_fill_manual(values = c("orange", "dodgerblue2"))+
+  theme(axis.text.y = element_text(size= 16, colour="black"),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, angle=45, hjust=1,  colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5),
+        #panel.grid.major.x = element_text(size=3),
+        #strip.background = element_text(),
+        strip.text.x = element_text(size=14),
+        strip.text.y = element_text(size=14))+
+  theme(legend.position="top")+
+  labs(title = "DT50", x = "", y = "DT50")
+  scale_y_discrete(limits=rev)
+  scale_y_continuous()coord_cartesian(ylim = c(5, 8.5))+
+  scale_y_continuous(breaks=c(5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5), labels = fmt_dcimals(1))
+```
+

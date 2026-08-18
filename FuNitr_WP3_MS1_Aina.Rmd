@@ -213,7 +213,6 @@ spl_AMP <- split(
 
 #spl_AMPx <- spl_AMP[!names(spl_AMP) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
 
-
 #define model
 mod_parents1 <- mkinmod(
   AMPNO2 = mkinsub("HS"),
@@ -780,7 +779,6 @@ summary_extracted_rows <- extracted_rows %>%
   )
 
 #write.csv(summary_tbl_SFO, "260812_Aina_SFO_parameters_SUMMARY.csv", row.names = TRUE)
-
 
 ```
 

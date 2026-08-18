@@ -88,6 +88,8 @@ for (i in seq_along(fits_MEA)) {
   title(main = nice_names[i], cex.main = 0.8)
 }
 
+
+
 #PLOTTING SFO 
 par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
 
@@ -228,8 +230,140 @@ plot(fits_Pz)
 plot(fits_Pz2)
 ```
 
+CREATE PLOTS OF AVERAGE MODEL FITS WITH STDEV ERROR BARS
+```{r}
+
+# UNDERSTANding the data structure
+class(fits_Pz)
+str(fits_Pz, max.level = 1)
+dim(fits_Pz)
+rownames(fits_Pz)
+colnames(fits_Pz)
+aerob_fits <- fits_Pz[, grepl("^Aerob", colnames(fits_Pz))]
+length(aerob_fits)
+# should be 3
+fit <- aerob_fits[[1]]
+names(fit$data)
+head(fit$data)
+fit$mkinmod
+str(aerob_fits[[1]]$data)
+head(aerob_fits[[1]]$data)
+
+
+
+#test
+aerob_fits <- as.list(
+  fits_Pz[, grepl("^Aerob", colnames(fits_Pz))]
+)
+
+# extract predictions
+pred_mat <- do.call(
+  cbind,
+  lapply(aerob_fits, function(fit) fit$data$predicted)
+)
+
+# common time vector
+times <- aerob_fits[[1]]$data$time
+
+# mean and sd across replicates
+mean_pred <- rowMeans(pred_mat)
+sd_pred   <- apply(pred_mat, 1, sd)
+
+plot(times,
+     mean_pred,
+     type = "b",
+     pch = 16,
+     ylim = range(mean_pred - sd_pred,
+                  mean_pred + sd_pred),
+     xlab = "Time",
+     ylab = "PzNO2")
+
+arrows(times,
+       mean_pred - sd_pred,
+       times,
+       mean_pred + sd_pred,
+       angle = 90,
+       code = 3,
+       length = 0.05)
+
+#TRY plotting with ggplot using the same dataframe as created:
+library(ggplot2)
+
+#ALTERNATIVE 1
+plot_df <- data.frame(
+  time = times,
+  mean = mean_pred,
+  sd = sd_pred,
+  lower = mean_pred - sd_pred,
+  upper = mean_pred + sd_pred
+)
+
+ggplot(plot_df, aes(x = time, y = mean)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  geom_errorbar(aes(ymin = lower,
+                    ymax = upper),
+                width = 0.5) +
+  labs(x = "Time",
+       y = "PzNO2") +
+  theme_bw()
+
+
+#Alternative 2
+ggplot(plot_df, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time",
+       y = "PzNO2") +
+  theme_bw()
+
+
+#AEROBIC AND ANAEROBIC IN SAME FIGURE  <- NOT WORKING. LOOK TO IMPORVE
+get_mean_sd <- function(fits, treatment){
+
+  pred_mat <- do.call(
+    cbind,
+    lapply(fits, function(fit) fit$data$predicted)
+  )
+
+  data.frame(
+    treatment = treatment,
+    time = fits[[1]]$data$time,
+    mean = rowMeans(pred_mat),
+    sd = apply(pred_mat, 1, sd)
+  )
+}
+
+aerob_fits <- as.list(
+  fits_Pz[, grepl("^Aerob", colnames(fits_Pz))]
+)
+
+anaerob_fits <- as.list(
+  fits_Pz[, grepl("^Anaerob", colnames(fits_Pz))]
+)
+
+aerob_df <- get_mean_sd(aerob_fits, "Aerobic")
+anaerob_df <- get_mean_sd(anaerob_fits, "Anaerobic")
+
+plot_df <- rbind(aerob_df, anaerob_df)
+
+plot_df$lower <- plot_df$mean - plot_df$sd
+plot_df$upper <- plot_df$mean + plot_df$sd
+
+```
+
+
+
+
+
+
 copilot helper function
-Alt 2
 ```{r}
 get_dt_vals <- function(fit, comp) {
   ep <- endpoints(fit)$distimes
@@ -427,10 +561,11 @@ write.csv(params_HS4, "260422_Soil_HS_parameters.csv", row.names = TRUE)
 write.csv(params_SFO4, "260422_Soil_SFO_parameters.csv", row.names = TRUE)
 ```
 
-Prepare for mering
+Prepare for merging
 ```{r to long format}
+colnames(params_HS4)
 params_HS4s_l <- gather(params_HS4, compound, value, MEANO2_C:PzNO2_DT50k2, factor_key=TRUE)
-params_HS4s_lx <- params_HS4_l %>% 
+params_HS4s_lx <- params_HS4s_l %>% 
   separate_wider_delim(compound, delim = "_", names = c("compound", "parameter"))
 
 colnames(params_SFO4)
@@ -443,6 +578,12 @@ MERGE to create dataset with correct HS or SFO for each conditions
 ```{r}
 ncol(params_HS4s_lx)
 ncol(params_SFO4s_lx)
+colnames(params_HS4s_lx)
+colnames(params_SFO4s_lx)
+
+#add info on model 
+params_HS4s_lx$Model <- as.factor("HS")
+params_SFO4s_lx$Model <- as.factor("SFO")
 
 #combine the two datsets, selecting only necessary columns
 combined_data <- rbind(
