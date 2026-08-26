@@ -80,7 +80,7 @@ spl_MEA <- split(
 #  }
 #}
 
-spl_MEAx <- spl_MEA[!names(spl_MEA) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
+#spl_MEAx <- spl_MEA[!names(spl_MEA) %in% bad_names] #removed the data not suitable for HS analysis. See next chunk to generate bad_names. May or may not be needed
 # "2.abiotic.4.water_sediment.mixed.none.none"
 
 #define model
@@ -356,6 +356,362 @@ plot(fit_HS_PzNO2[, 7:12])
 plot(fit_HS_PzNO2[, 13:18])
 plot(fit_HS_PzNO2[, 19:24])
 ```
+
+
+
+
+CREATE PLOTS OF AVERAGE MODEL FITS WITH STDEV ERROR BARS
+We only need these plots for experiment with water and water + seiment which will be equivalent to ae/an. Lets start by subsetting on this experiment?
+```{r Plot decays MEANO2 water and water+seiment}
+#test, water /water+sediment
+water_fitsMEA <- as.list(
+  fit_HS_MEANO2[, grepl("^2.*water.", colnames(fit_HS_MEANO2))&
+                  !grepl("water_sediment", colnames(fit_HS_MEANO2))]) #HS for water
+
+waterSed_fitsMEA <- as.list(
+  fit_SFO_MEANO2[, grepl("^2.*water_sediment.", colnames(fit_SFO_MEANO2))]) #SFO for water+sediment
+
+#equal number of observations? check and adapt if needed
+pred_water_fitsMEA <- do.call(cbind,
+  lapply(water_fitsMEA, function(fit) fit$data$predicted))
+
+pred_waterSed_fitsMEA <- do.call(cbind,
+  lapply(waterSed_fitsMEA , function(fit) fit$data$predicted))
+
+# common time vector
+times1c <- water_fitsMEA[[1]]$data$time
+times2c <- waterSed_fitsMEA[[1]]$data$time
+
+# mean and sd across replicates
+mean_pred_water_fitsMEA <- rowMeans(pred_water_fitsMEA, na.rm = TRUE)
+mean_pred_waterSed_fitsMEA <- rowMeans(pred_waterSed_fitsMEA, na.rm = TRUE)
+sd_pred_water_fitsMEA  <- apply(pred_water_fitsMEA, 1, sd, na.rm = TRUE)
+sd_pred_waterSed_fitsMEA   <- apply(pred_waterSed_fitsMEA, 1, sd, na.rm = TRUE)
+
+#test length
+c(times = length(times1c),
+  mean = length(mean_pred_water_fitsMEA ),
+  sd = length(sd_pred_water_fitsMEA))
+
+#TRY plotting with ggplot using the same dataframe as created:
+#library(ggplot2)
+
+#ALTERNATIVE 1
+plot_df_watMEA <- data.frame(
+  time = times1c,
+  mean = mean_pred_water_fitsMEA,
+  sd = sd_pred_water_fitsMEA ,
+  lower = mean_pred_water_fitsMEA - sd_pred_water_fitsMEA,
+  upper = mean_pred_water_fitsMEA + sd_pred_water_fitsMEA)
+
+plot_df_watSedMEA <- data.frame(
+  time = times2c,
+  mean = mean_pred_waterSed_fitsMEA,
+  sd = sd_pred_waterSed_fitsMEA,
+  lower = mean_pred_waterSed_fitsMEA - sd_pred_waterSed_fitsMEA,
+  upper = mean_pred_waterSed_fitsMEA + sd_pred_waterSed_fitsMEA)
+
+#Alternative 2
+w1 <- ggplot(plot_df_watMEA, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = "Concentration (mg/L)",
+       title= "MEANO2 - Water") +
+  theme_bw()+
+  #ylim(0, 8.5)+
+    theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+    
+#anaerob
+w2 <- ggplot(plot_df_watSedMEA, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = " ",
+       title= "MEANO2 - Water+sediment ") +
+  theme_bw()+
+  #ylim(0, 8.5)+
+      theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+
+# 2. Combine them into 3 rows and 2 columns
+library(patchwork)
+patchwork::wrap_plots(w1, w2, ncol = 2)
+
+
+```
+
+```{r Plot decays AMPNO2 water and water+seiment}
+#test, water /water+sediment
+water_fitsAMP <- as.list(
+  fit_HS_AMPNO2[, grepl("^2.*water.", colnames(fit_HS_AMPNO2))&
+                  !grepl("water_sediment", colnames(fit_HS_AMPNO2))]) #HS for water
+
+waterSed_fitsAMP <- as.list(
+  fit_SFO_AMPNO2[, grepl("^2.*water_sediment.", colnames(fit_SFO_AMPNO2))]) #SFO for water+sediment
+
+#equal number of observations? check and adapt if needed
+pred_water_fitsAMP <- do.call(cbind,
+  lapply(water_fitsAMP, function(fit) fit$data$predicted))
+
+#pred_waterSed_fitsAMP <- do.call(cbind,
+#  lapply(waterSed_fitsAMP , function(fit) fit$data$predicted))
+
+sapply(waterSed_fitsAMP, function(fit) length(fit$data$predicted)) #CONTINUE HERE! NOT THE SAME LENGTH. LOOK FOR SOIL
+
+all_timesAMPws <- sort(unique(unlist(lapply(waterSed_fitsAMP, function(fit) fit$data$time))))
+
+pred_mat_wsAMP <- sapply(waterSed_fitsAMP, function(fit) {
+  pred_full <- rep(NA, length(all_timesAMPws))
+  idx <- match(fit$data$time, all_timesAMPws)
+  pred_full[idx] <- fit$data$predicted
+  pred_full})
+
+# common time vector
+times1d <- water_fitsAMP[[1]]$data$time
+#times2d <- waterSed_fitsAMP[[1]]$data$time
+times2d <- sort(unique(unlist(
+  lapply(waterSed_fitsAMP, function(fit) fit$data$time))))
+
+# mean and sd across replicates
+mean_pred_water_fitsAMP <- rowMeans(pred_water_fitsAMP, na.rm = TRUE)
+mean_pred_waterSed_fitsAMP <- rowMeans(pred_mat_wsAMP, na.rm = TRUE)
+sd_pred_water_fitsAMP  <- apply(pred_water_fitsAMP, 1, sd, na.rm = TRUE)
+sd_pred_waterSed_fitsAMP   <- apply(pred_mat_wsAMP, 1, sd, na.rm = TRUE)
+
+#test length
+c(times = length(times2d),
+  mean = length(mean_pred_waterSed_fitsAMP),
+  sd = length(sd_pred_waterSed_fitsAMP))
+
+#TRY plotting with ggplot using the same dataframe as created:
+#library(ggplot2)
+
+#ALTERNATIVE 1
+plot_df_watAMP <- data.frame(
+  time = times1d,
+  mean = mean_pred_water_fitsAMP,
+  sd = sd_pred_water_fitsAMP ,
+  lower = mean_pred_water_fitsAMP - sd_pred_water_fitsAMP,
+  upper = mean_pred_water_fitsAMP + sd_pred_water_fitsAMP)
+
+plot_df_watSedAMP <- data.frame(
+  time = times2d,
+  mean = mean_pred_waterSed_fitsAMP,
+  sd = sd_pred_waterSed_fitsAMP,
+  lower = mean_pred_waterSed_fitsAMP - sd_pred_waterSed_fitsAMP,
+  upper = mean_pred_waterSed_fitsAMP + sd_pred_waterSed_fitsAMP)
+
+#Alternative 2
+q1 <- ggplot(plot_df_watMEA, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = "Concentration (ug/L)",
+       title= "AMPNO2 - Water") +
+  theme_bw()+
+  #ylim(0, 8.5)+
+    theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+    
+#anaerob
+q2 <- ggplot(plot_df_watSedAMP, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = " ",
+       title= "AMPNO2 - Water+sediment ") +
+  theme_bw()+
+  #ylim(0, 8.5)+
+      theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+
+# 2. Combine them into 3 rows and 2 columns
+library(patchwork)
+patchwork::wrap_plots(q1, q2, ncol = 2)
+```
+
+```{r Plot decays PzNO2 water and water+seiment}
+#extract replicates for each condition
+#test, water /water+sediment
+water_fitsPz <- as.list(
+  fit_SFO_PzNO2[, grepl("^2.*water.", colnames(fit_SFO_PzNO2))&
+                  !grepl("water_sediment", colnames(fit_SFO_PzNO2))]) #HS for water
+
+waterSed_fitsPz <- as.list(
+  fit_SFO_PzNO2[, grepl("^2.*water_sediment.", colnames(fit_SFO_PzNO2))]) #SFO for water+sediment
+
+#equal number of observations? check and adapt if needed
+pred_water_fitsPz <- do.call(cbind,
+  lapply(water_fitsPz, function(fit) fit$data$predicted))
+
+#pred_waterSed_fitsPz <- do.call(cbind,
+#  lapply(waterSed_fitsPz , function(fit) fit$data$predicted))
+
+sapply(waterSed_fitsPz, function(fit) length(fit$data$predicted)) #CONTINUE HERE! NOT THE SAME LENGTH. LOOK FOR SOIL
+all_timesPzws <- sort(unique(unlist(lapply(waterSed_fitsPz, function(fit) fit$data$time))))
+
+pred_mat_wsPz <- sapply(waterSed_fitsPz, function(fit) {
+  pred_full <- rep(NA, length(all_timesPzws))
+  idx <- match(fit$data$time, all_timesPzws)
+  pred_full[idx] <- fit$data$predicted
+  pred_full})
+
+# common time vector
+times1e <- water_fitsPz[[1]]$data$time
+#times2c <- waterSed_fitsMEA[[1]]$data$time
+times2e <- sort(unique(unlist(
+  lapply(waterSed_fitsPz, function(fit) fit$data$time))))
+
+# mean and sd across replicates
+mean_pred_water_fitsPz <- rowMeans(pred_water_fitsPz, na.rm = TRUE)
+mean_pred_waterSed_fitsPz <- rowMeans(pred_mat_wsPz, na.rm = TRUE)
+sd_pred_water_fitsPz  <- apply(pred_water_fitsPz, 1, sd, na.rm = TRUE)
+sd_pred_waterSed_fitsPz   <- apply(pred_mat_wsPz, 1, sd, na.rm = TRUE)
+
+#test length
+c(times = length(times2e),
+  mean = length(mean_pred_waterSed_fitsPz ),
+  sd = length(sd_pred_waterSed_fitsPz))
+
+#TRY plotting with ggplot using the same dataframe as created:
+#library(ggplot2)
+
+#ALTERNATIVE 1
+plot_df_watPz <- data.frame(
+  time = times1e,
+  mean = mean_pred_water_fitsPz,
+  sd = sd_pred_water_fitsPz,
+  lower = mean_pred_water_fitsPz - sd_pred_water_fitsPz,
+  upper = mean_pred_water_fitsPz + sd_pred_water_fitsPz)
+
+plot_df_watSedPz <- data.frame(
+  time = times2e,
+  mean = mean_pred_waterSed_fitsPz,
+  sd = sd_pred_waterSed_fitsPz,
+  lower = mean_pred_waterSed_fitsPz - sd_pred_waterSed_fitsPz,
+  upper = mean_pred_waterSed_fitsPz + sd_pred_waterSed_fitsPz)
+
+#Alternative 2
+a1 <- ggplot(plot_df_watPz, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = "Concentration (mg/L)",
+       title= "PzNO2 - Water") +
+  theme_bw()+
+  ylim(0, 110)+
+    theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+    
+#anaerob
+a2 <- ggplot(plot_df_watSedPz, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = " ",
+       title= "PzNO2 - Water+sediment ") +
+  theme_bw()+
+  ylim(0, 110)+
+      theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+
+# 2. Combine them into 3 rows and 2 columns
+library(patchwork)
+patchwork::wrap_plots(a1, a2, ncol = 2)
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 copilot helper function to extract DT50 etc-values
 ```{r}

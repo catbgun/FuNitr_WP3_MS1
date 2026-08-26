@@ -21,6 +21,7 @@ knitr::opts_chunk$set(echo = TRUE)
 library("dplyr") #to revalue column name
 library("mkin")
 library("tidyr")
+library("ggplot2")
 #library("gmkin")
 ```
 
@@ -52,8 +53,7 @@ split_MEA <- split(
     df_MEA$Replica
     #df_MEA$Group
     ),
-  drop = TRUE
-)
+  drop = TRUE)
 
 #define model
 mod_multi_parents1 <- mkinmod(
@@ -70,6 +70,7 @@ fits_MEA <- mmkin(
   split_MEA,
   error_model = "const"
 )
+colnames(fits_MEA)
 
 fits_MEA2 <- mmkin(
   list(mod_multi_parents2),
@@ -87,8 +88,6 @@ for (i in seq_along(fits_MEA)) {
   plot(fits_MEA[[i]])
   title(main = nice_names[i], cex.main = 0.8)
 }
-
-
 
 #PLOTTING SFO 
 par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
@@ -126,8 +125,7 @@ split_AMP <- split(
     df_AMP$system,
     df_AMP$Replica
     ),
-  drop = TRUE
-)
+  drop = TRUE)
 
 #individual nitramine works well
 mod_multi_parents1 <- mkinmod(
@@ -145,8 +143,7 @@ fits_AMP <- mmkin(
 fits_AMP2 <- mmkin(
   list(mod_multi_parents2),
   split_AMP,
-  error_model = "const"
-)
+  error_model = "const")
 
 #PLOTTING HS
 par(mfrow = c(4, 3), mar = c(2, 2, 2, 1)) #sets number of plots per window
@@ -183,8 +180,7 @@ split_Pz <- split(
     df_Pz$system,
     df_Pz$Replica
     ),
-  drop = TRUE
-)
+  drop = TRUE)
 
 #individual nitramine works well
 mod_multi_parents1 <- mkinmod(
@@ -230,75 +226,198 @@ plot(fits_Pz)
 plot(fits_Pz2)
 ```
 
+
 CREATE PLOTS OF AVERAGE MODEL FITS WITH STDEV ERROR BARS
-```{r}
-
-# UNDERSTANding the data structure
-class(fits_Pz)
-str(fits_Pz, max.level = 1)
-dim(fits_Pz)
-rownames(fits_Pz)
-colnames(fits_Pz)
-aerob_fits <- fits_Pz[, grepl("^Aerob", colnames(fits_Pz))]
-length(aerob_fits)
-# should be 3
-fit <- aerob_fits[[1]]
-names(fit$data)
-head(fit$data)
-fit$mkinmod
-str(aerob_fits[[1]]$data)
-head(aerob_fits[[1]]$data)
-
-
-
+```{r Plot decays MEANO2 soil anaerobic and aerobic}
 #test
-aerob_fits <- as.list(
-  fits_Pz[, grepl("^Aerob", colnames(fits_Pz))]
+aerob_fitsMEA <- as.list(
+  fits_MEA[, grepl("^Aerob", colnames(fits_MEA))]) #2 designates SFO
+
+anaerob_fitsMEA <- as.list(
+  fits_MEA2[, grepl("^Anaerob", colnames(fits_MEA2))])
+
+#extract predictions, fix different length anaerob one replicate
+#anaerob missing one observation for one of the replicates
+pred_mat_aeMEA <- do.call(cbind,
+  lapply(aerob_fitsMEA, function(fit) fit$data$predicted))
+
+all_timesMEA <- sort(unique(unlist(lapply(anaerob_fitsMEA, function(fit) fit$data$time))))
+
+pred_mat_anMEA <- sapply(anaerob_fitsMEA, function(fit) {
+  pred_full <- rep(NA, length(all_timesMEA))
+  idx <- match(fit$data$time, all_timesMEA)
+  pred_full[idx] <- fit$data$predicted
+  pred_full})
+
+#pred_mat_anMEA <- do.call(
+#  cbind,
+#  lapply(anaerob_fitsMEA, function(fit) fit$data$predicted))
+
+#sapply(anaerob_fitsMEA, function(fit) length(fit$data$predicted))
+#lapply(anaerob_fitsMEA, function(fit) fit$data$time)
+
+#mean_pred_anMEA <- rowMeans(pred_mat_anMEA, na.rm = TRUE)
+#sd_pred_anMEA <- apply(pred_mat_anMEA, 1, sd, na.rm = TRUE)
+
+# common time vector
+times1 <- aerob_fitsMEA[[1]]$data$time
+#times2 <- anaerob_fis[[1]]$data$time
+times2 <- sort(unique(unlist(
+  lapply(anaerob_fitsMEA, function(fit) fit$data$time))))
+
+
+# mean and sd across replicates
+mean_pred_aeMEA <- rowMeans(pred_mat_aeMEA, na.rm = TRUE)
+mean_pred_anMEA <- rowMeans(pred_mat_anMEA, na.rm = TRUE)
+sd_pred_aeMEA   <- apply(pred_mat_aeMEA, 1, sd, na.rm = TRUE)
+sd_pred_anMEA   <- apply(pred_mat_anMEA, 1, sd, na.rm = TRUE)
+
+#test length
+c(  times = length(times2),
+  mean = length(mean_pred_anMEA),
+  sd = length(sd_pred_anMEA))
+
+#TRY plotting with ggplot using the same dataframe as created:
+#library(ggplot2)
+
+#ALTERNATIVE 1
+plot_df_aeMEA <- data.frame(
+  time = times1,
+  mean = mean_pred_aeMEA,
+  sd = sd_pred_aeMEA,
+  lower = mean_pred_aeMEA - sd_pred_aeMEA,
+  upper = mean_pred_aeMEA + sd_pred_aeMEA
 )
 
-# extract predictions
-pred_mat <- do.call(
+plot_df_anMEA <- data.frame(
+  time = times2,
+  mean = mean_pred_anMEA,
+  sd = sd_pred_anMEA,
+  lower = mean_pred_anMEA - sd_pred_anMEA,
+  upper = mean_pred_anMEA + sd_pred_anMEA)
+
+#plot_df_anMEA <- subset(plot_df_anMEA, time != 28)
+
+
+#Alternative 2
+x1 <-  ggplot(plot_df_aeMEA, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = "Concentration (mg/L)",
+       title= "MEANO2 - Aerob ") +
+  theme_bw()+
+  ylim(0, 8.5)+
+    theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+    
+#anaerob
+x2 <- ggplot(plot_df_anMEA, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = " ",
+       title= "MEANO2 - Anaerob ") +
+  theme_bw()+
+  ylim(0, 8.5)+
+      theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+
+# 2. Combine them into 3 rows and 2 columns
+library(patchwork)
+patchwork::wrap_plots(x1, x2, ncol = 2)
+
+
+```
+
+```{r Plot decays AMPNO2 soil anaerobic and aerobic}
+#test
+aerob_fitsAMP <- as.list(
+  fits_AMP[, grepl("^Aerob", colnames(fits_AMP))]) #2 designates SFO
+
+anaerob_fitsAMP <- as.list(
+  fits_AMP2[, grepl("^Anaerob", colnames(fits_AMP2))])
+
+#extract predictions, fix different length anaerob pzno2
+pred_mat_aeAMP <- do.call(
   cbind,
-  lapply(aerob_fits, function(fit) fit$data$predicted)
+  lapply(aerob_fitsAMP, function(fit) fit$data$predicted))
+
+pred_mat_anAMP <- do.call(
+  cbind,
+  lapply(anaerob_fitsAMP, function(fit) fit$data$predicted))
+
+#sapply(anaerob_fitsAMP, function(fit) length(fit$data$predicted))
+#lapply(anaerob_fitsAMP, function(fit) fit$data$time)
+
+mean_pred_anAMP <- rowMeans(pred_mat_anAMP, na.rm = TRUE)
+sd_pred_anAMP <- apply(pred_mat_anAMP, 1, sd, na.rm = TRUE)
+
+#test length
+c(
+  times = length(times2),
+  mean = length(mean_pred_anAMP),
+  sd = length(sd_pred_anAMP)
 )
 
 # common time vector
-times <- aerob_fits[[1]]$data$time
+times1 <- aerob_fitsAMP[[1]]$data$time
+#times2 <- anaerob_fis[[1]]$data$time
+times2 <- sort(unique(unlist(
+  lapply(anaerob_fitsAMP, function(fit) fit$data$time)
+)))
 
 # mean and sd across replicates
-mean_pred <- rowMeans(pred_mat)
-sd_pred   <- apply(pred_mat, 1, sd)
-
-plot(times,
-     mean_pred,
-     type = "b",
-     pch = 16,
-     ylim = range(mean_pred - sd_pred,
-                  mean_pred + sd_pred),
-     xlab = "Time",
-     ylab = "PzNO2")
-
-arrows(times,
-       mean_pred - sd_pred,
-       times,
-       mean_pred + sd_pred,
-       angle = 90,
-       code = 3,
-       length = 0.05)
+mean_pred_aeAMP <- rowMeans(pred_mat_aeAMP, na.rm = TRUE)
+mean_pred_anAMP <- rowMeans(pred_mat_anAMP, na.rm = TRUE)
+sd_pred_aeAMP   <- apply(pred_mat_aeAMP, 1, sd, na.rm = TRUE)
+sd_pred_anAMP   <- apply(pred_mat_anAMP, 1, sd, na.rm = TRUE)
 
 #TRY plotting with ggplot using the same dataframe as created:
-library(ggplot2)
+#library(ggplot2)
 
 #ALTERNATIVE 1
-plot_df <- data.frame(
-  time = times,
-  mean = mean_pred,
-  sd = sd_pred,
-  lower = mean_pred - sd_pred,
-  upper = mean_pred + sd_pred
+plot_df_aeAMP <- data.frame(
+  time = times1,
+  mean = mean_pred_aeAMP,
+  sd = sd_pred_aeAMP,
+  lower = mean_pred_aeAMP - sd_pred_aeAMP,
+  upper = mean_pred_aeAMP + sd_pred_aeAMP
 )
 
-ggplot(plot_df, aes(x = time, y = mean)) +
+plot_df_anAMP <- data.frame(
+  time = times2,
+  mean = mean_pred_anAMP,
+  sd = sd_pred_anAMP,
+  lower = mean_pred_anAMP - sd_pred_anAMP,
+  upper = mean_pred_anAMP + sd_pred_anAMP)
+
+#Alternative 1 - PLOT
+ggplot(plot_df_anAMP, aes(x = time, y = mean)) +
   geom_line(size = 1) +
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower,
@@ -310,7 +429,7 @@ ggplot(plot_df, aes(x = time, y = mean)) +
 
 
 #Alternative 2
-ggplot(plot_df, aes(x = time, y = mean)) +
+z1 <- ggplot(plot_df_aeAMP, aes(x = time, y = mean)) +
   geom_ribbon(aes(ymin = lower,
                   ymax = upper),
               fill = "steelblue",
@@ -319,42 +438,206 @@ ggplot(plot_df, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = "Concentration (mg/L)",
+       title= "AMPNO2 - Aerob ") +
+  theme_bw()+
+  ylim(0, 5)+
+    theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+    
+#anaerob
+z2 <- ggplot(plot_df_anAMP, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = " ",
+       title= "AMPNO2 - Anaerob ") +
+  theme_bw()+
+  ylim(0, 5)+
+      theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+
+# 2. Combine them into 3 rows and 2 columns
+library(patchwork)
+patchwork::wrap_plots(z1, z2, ncol = 2)
+
+```
+
+```{r Plot decays PzNO2 soil anaerobic and aerobic}
+#extract replicates for each condition
+aerob_fitsPz <- fits_Pz[, grepl("^Aerob", colnames(fits_Pz))] #define three replicates in each condition
+anaerob_fitsPz <- fits_Pz2[, grepl("^Anaerob", colnames(fits_Pz))] #define three repliacates in each conditions
+
+#test
+aerob_fitsPz <- as.list(
+  fits_Pz[, grepl("^Aerob", colnames(fits_Pz))])
+
+anaerob_fitsPz <- as.list(
+  fits_Pz2[, grepl("^Anaerob", colnames(fits_Pz))])
+
+#extract predictions, fix different length anaerob pzno2
+all_timesPz <- sort(unique(unlist(
+  lapply(anaerob_fitsPz, function(fit) fit$data$time))))
+
+pred_mat_anPz <- sapply(anaerob_fitsPz, function(fit) {
+  pred_full <- rep(NA, length(all_timesPz))
+  idx <- match(fit$data$time, all_timesPz)
+  pred_full[idx] <- fit$data$predicted
+  pred_full})
+
+pred_mat_aePz <- do.call(
+  cbind,
+  lapply(aerob_fitsPz, function(fit) fit$data$predicted))
+
+#pred_mat_an <- do.call(
+#  cbind,
+#  lapply(anaerob_fits, function(fit) fit$data$predicted))
+
+mean_pred_anPz <- rowMeans(pred_mat_anPz, na.rm = TRUE)
+sd_pred_anPz <- apply(pred_mat_anPz, 1, sd, na.rm = TRUE)
+
+# common time vector
+times1pz <- aerob_fitsPz[[1]]$data$time
+#times2 <- anaerob_fis[[1]]$data$time
+times2pz <- sort(unique(unlist(
+  lapply(anaerob_fitsPz, function(fit) fit$data$time)
+)))
+
+#test length
+c(times = length(times2pz),
+  mean = length(mean_pred_anPz),
+  sd = length(sd_pred_anPz))
+
+# mean and sd across replicates
+mean_pred_aePz <- rowMeans(pred_mat_aePz, na.rm = TRUE)
+mean_pred_anPz <- rowMeans(pred_mat_anPz, na.rm = TRUE)
+sd_pred_aePz   <- apply(pred_mat_aePz, 1, sd, na.rm = TRUE)
+sd_pred_anPz   <- apply(pred_mat_anPz, 1, sd, na.rm = TRUE)
+
+plot(times2,
+     mean_pred_anPz,
+     type = "b",
+     pch = 16,
+     ylim = range(mean_pred_an - sd_pred_an,
+                  mean_pred_an + sd_pred_an),
+     xlab = "Time",
+     ylab = "PzNO2")
+
+arrows(times2,
+       mean_pred - sd_pred,
+       times,
+       mean_pred + sd_pred,
+       angle = 90,
+       code = 3,
+       length = 0.05)
+
+
+#TRY plotting with ggplot using the same dataframe as created:
+library(ggplot2)
+
+#ALTERNATIVE 1
+plot_df_aePz <- data.frame(
+  time = times1pz,
+  mean = mean_pred_aePz,
+  sd = sd_pred_aePz,
+  lower = mean_pred_aePz - sd_pred_aePz,
+  upper = mean_pred_aePz + sd_pred_aePz
+)
+
+plot_df_anPz <- data.frame(
+  time = times2pz,
+  mean = mean_pred_anPz,
+  sd = sd_pred_anPz,
+  lower = mean_pred_anPz - sd_pred_anPz,
+  upper = mean_pred_anPz + sd_pred_anPz
+)
+
+
+#Alternative 1
+ggplot(plot_df_anPz, aes(x = time, y = mean)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  geom_errorbar(aes(ymin = lower,
+                    ymax = upper),
+                width = 0.5) +
   labs(x = "Time",
        y = "PzNO2") +
   theme_bw()
 
 
-#AEROBIC AND ANAEROBIC IN SAME FIGURE  <- NOT WORKING. LOOK TO IMPORVE
-get_mean_sd <- function(fits, treatment){
+#Alternative 2
+p1 <- ggplot(plot_df_aePz, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = "Concentration (mg/L)",
+       title= "PzNO2 - Aerob ") +
+  theme_bw()+
+  ylim(0, 5.5)+
+    theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
+    
 
-  pred_mat <- do.call(
-    cbind,
-    lapply(fits, function(fit) fit$data$predicted)
-  )
 
-  data.frame(
-    treatment = treatment,
-    time = fits[[1]]$data$time,
-    mean = rowMeans(pred_mat),
-    sd = apply(pred_mat, 1, sd)
-  )
-}
+#anaerob
+p2 <- ggplot(plot_df_anPz, aes(x = time, y = mean)) +
+  geom_ribbon(aes(ymin = lower,
+                  ymax = upper),
+              fill = "steelblue",
+              alpha = 0.3) +
+  geom_line(size = 1.2,
+            colour = "steelblue4") +
+  geom_point(size = 2,
+             colour = "steelblue4") +
+  labs(x = "Time (h)",
+       y = " ",
+       title= "PzNO2 - Anaerob ") +
+  theme_bw()+
+  ylim(0, 5.5)+
+      theme(axis.text.y = element_text(size= 18, colour="black"),
+        axis.title.x = element_text(size=20),
+        axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
+        axis.text.x = element_text(size = 16, colour="black"),
+        legend.title = element_blank(),
+        legend.text=element_text(size=16),
+        legend.spacing.x = unit(0.2, 'cm'),
+        plot.title = element_text(size = 24, hjust = 0.5))
 
-aerob_fits <- as.list(
-  fits_Pz[, grepl("^Aerob", colnames(fits_Pz))]
-)
+# 2. Combine them into 3 rows and 2 columns
+library(patchwork)
+patchwork::wrap_plots(p1, p2, ncol = 2)
 
-anaerob_fits <- as.list(
-  fits_Pz[, grepl("^Anaerob", colnames(fits_Pz))]
-)
-
-aerob_df <- get_mean_sd(aerob_fits, "Aerobic")
-anaerob_df <- get_mean_sd(anaerob_fits, "Anaerobic")
-
-plot_df <- rbind(aerob_df, anaerob_df)
-
-plot_df$lower <- plot_df$mean - plot_df$sd
-plot_df$upper <- plot_df$mean + plot_df$sd
 
 ```
 
