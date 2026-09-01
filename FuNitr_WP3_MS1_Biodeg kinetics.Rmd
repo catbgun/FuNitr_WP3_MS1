@@ -22,6 +22,7 @@ library("dplyr") #to revalue column name
 library("mkin")
 library("tidyr")
 library("ggplot2")
+library("patchwork")
 #library("gmkin")
 ```
 
@@ -29,14 +30,13 @@ library("ggplot2")
 dx_o <- read.table("260302_NO2_soil_data2.txt", sep = "\t", header = TRUE)
 #summary(dx_o)
 dx_o$date <- as.Date(dx_o$date,format = "%d/%m/%Y")
-dx_o$time <- as.numeric(dx_o$date - min(dx_o$date)) #from date to time column
+dx_o$time <- as.numeric(dx_o$date - min(dx_o$date)) #from date to time column, in h
 dx_o$value[dx_o$value == 0] <- 0.001 #to replace zeroes. Probably not necessary BURDE settes til LOD
 
 #remove controls
 dx_p <- subset(dx_o, !Group =="Control")
 dx_pc <- dx_p[!is.na(dx_p$value), ]
 
-dx_pc <- rename(dx_pc, system = Oxygen)
 dx_pc$value <- as.numeric(dx_pc$value)
 ```
 mkinmod is usually called using a call to mkinsub() for each observed variable.
@@ -45,11 +45,12 @@ single first order kinetics "SFO", indeterminate order rate equation kinetics "I
 #Create a named list of datasets programmatically, then pass that list to mmkin()
 #split for all variables
 df_MEA <- subset(dx_pc, name== "MEANO2") #for some reason, only get it to work with one nitramine
+df_MEA$value <- df_MEA$value * 0.79576 #to compensate for precursor mass
 
 split_MEA <- split(
   df_MEA,
   list(
-    df_MEA$system,
+    df_MEA$Oxygen,
     df_MEA$Replica
     #df_MEA$Group
     ),
@@ -68,9 +69,7 @@ mod_multi_parents2 <- mkinmod(
 fits_MEA <- mmkin(
   list(mod_multi_parents1),
   split_MEA,
-  error_model = "const"
-)
-colnames(fits_MEA)
+  error_model = "const")
 
 fits_MEA2 <- mmkin(
   list(mod_multi_parents2),
@@ -122,7 +121,7 @@ df_AMP <- subset(dx_pc, name== "AMPNO2") #for some reason, only get it to work w
 split_AMP <- split(
   df_AMP,
   list(
-    df_AMP$system,
+    df_AMP$Oxygen,
     df_AMP$Replica
     ),
   drop = TRUE)
@@ -177,7 +176,7 @@ df_Pz <- subset(dx_pc, name== "PzNO2") #for some reason, only get it to work wit
 split_Pz <- split(
   df_Pz,
   list(
-    df_Pz$system,
+    df_Pz$Oxygen,
     df_Pz$Replica
     ),
   drop = TRUE)
@@ -226,7 +225,6 @@ plot(fits_Pz)
 plot(fits_Pz2)
 ```
 
-
 CREATE PLOTS OF AVERAGE MODEL FITS WITH STDEV ERROR BARS
 ```{r Plot decays MEANO2 soil anaerobic and aerobic}
 #test
@@ -241,6 +239,9 @@ anaerob_fitsMEA <- as.list(
 pred_mat_aeMEA <- do.call(cbind,
   lapply(aerob_fitsMEA, function(fit) fit$data$predicted))
 
+#convert to %decay for plot
+pred_mat_aeMEA1 <- sweep(pred_mat_aeMEA, 2, pred_mat_aeMEA[1, ], "/") * 100
+
 all_timesMEA <- sort(unique(unlist(lapply(anaerob_fitsMEA, function(fit) fit$data$time))))
 
 pred_mat_anMEA <- sapply(anaerob_fitsMEA, function(fit) {
@@ -248,6 +249,9 @@ pred_mat_anMEA <- sapply(anaerob_fitsMEA, function(fit) {
   idx <- match(fit$data$time, all_timesMEA)
   pred_full[idx] <- fit$data$predicted
   pred_full})
+
+#convert to %decay for plot
+pred_mat_anMEA1 <- sweep(pred_mat_anMEA, 2, pred_mat_anMEA[1, ], "/") * 100
 
 #pred_mat_anMEA <- do.call(
 #  cbind,
@@ -267,13 +271,13 @@ times2 <- sort(unique(unlist(
 
 
 # mean and sd across replicates
-mean_pred_aeMEA <- rowMeans(pred_mat_aeMEA, na.rm = TRUE)
-mean_pred_anMEA <- rowMeans(pred_mat_anMEA, na.rm = TRUE)
-sd_pred_aeMEA   <- apply(pred_mat_aeMEA, 1, sd, na.rm = TRUE)
-sd_pred_anMEA   <- apply(pred_mat_anMEA, 1, sd, na.rm = TRUE)
+mean_pred_aeMEA <- rowMeans(pred_mat_aeMEA1, na.rm = TRUE)
+mean_pred_anMEA <- rowMeans(pred_mat_anMEA1, na.rm = TRUE)
+sd_pred_aeMEA   <- apply(pred_mat_aeMEA1, 1, sd, na.rm = TRUE)
+sd_pred_anMEA   <- apply(pred_mat_anMEA1, 1, sd, na.rm = TRUE)
 
 #test length
-c(  times = length(times2),
+c(times = length(times2),
   mean = length(mean_pred_anMEA),
   sd = length(sd_pred_anMEA))
 
@@ -298,7 +302,6 @@ plot_df_anMEA <- data.frame(
 
 #plot_df_anMEA <- subset(plot_df_anMEA, time != 28)
 
-
 #Alternative 2
 x1 <-  ggplot(plot_df_aeMEA, aes(x = time, y = mean)) +
   geom_ribbon(aes(ymin = lower,
@@ -309,11 +312,11 @@ x1 <-  ggplot(plot_df_aeMEA, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
-       y = "Concentration (mg/L)",
-       title= "MEANO2 - Aerob ") +
+  labs(x = "Time (d)",
+       y = "% Biodegradation MEA-NO2",
+       title= "Soil - Aerob") +
   theme_bw()+
-  ylim(0, 8.5)+
+  ylim(0, 103)+
     theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -322,7 +325,7 @@ x1 <-  ggplot(plot_df_aeMEA, aes(x = time, y = mean)) +
         legend.text=element_text(size=16),
         legend.spacing.x = unit(0.2, 'cm'),
         plot.title = element_text(size = 24, hjust = 0.5))
-    
+  
 #anaerob
 x2 <- ggplot(plot_df_anMEA, aes(x = time, y = mean)) +
   geom_ribbon(aes(ymin = lower,
@@ -333,11 +336,11 @@ x2 <- ggplot(plot_df_anMEA, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
+  labs(x = "Time (d)",
        y = " ",
-       title= "MEANO2 - Anaerob ") +
+       title= "Soil - Anaerob ") +
   theme_bw()+
-  ylim(0, 8.5)+
+  ylim(0, 103)+
       theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -351,14 +354,12 @@ x2 <- ggplot(plot_df_anMEA, aes(x = time, y = mean)) +
 library(patchwork)
 patchwork::wrap_plots(x1, x2, ncol = 2)
 
-
 ```
 
 ```{r Plot decays AMPNO2 soil anaerobic and aerobic}
 #test
 aerob_fitsAMP <- as.list(
   fits_AMP[, grepl("^Aerob", colnames(fits_AMP))]) #2 designates SFO
-
 anaerob_fitsAMP <- as.list(
   fits_AMP2[, grepl("^Anaerob", colnames(fits_AMP2))])
 
@@ -367,15 +368,21 @@ pred_mat_aeAMP <- do.call(
   cbind,
   lapply(aerob_fitsAMP, function(fit) fit$data$predicted))
 
+#convert to %decay for plot
+pred_mat_aeAMP1 <- sweep(pred_mat_aeAMP, 2, pred_mat_aeAMP[1, ], "/") * 100
+
 pred_mat_anAMP <- do.call(
   cbind,
   lapply(anaerob_fitsAMP, function(fit) fit$data$predicted))
 
+#convert to %decay for plot
+pred_mat_anAMP1 <- sweep(pred_mat_anAMP, 2, pred_mat_anAMP[1, ], "/") * 100
+
 #sapply(anaerob_fitsAMP, function(fit) length(fit$data$predicted))
 #lapply(anaerob_fitsAMP, function(fit) fit$data$time)
 
-mean_pred_anAMP <- rowMeans(pred_mat_anAMP, na.rm = TRUE)
-sd_pred_anAMP <- apply(pred_mat_anAMP, 1, sd, na.rm = TRUE)
+mean_pred_anAMP <- rowMeans(pred_mat_anAMP1, na.rm = TRUE)
+sd_pred_anAMP <- apply(pred_mat_anAMP1, 1, sd, na.rm = TRUE)
 
 #test length
 c(
@@ -392,10 +399,10 @@ times2 <- sort(unique(unlist(
 )))
 
 # mean and sd across replicates
-mean_pred_aeAMP <- rowMeans(pred_mat_aeAMP, na.rm = TRUE)
-mean_pred_anAMP <- rowMeans(pred_mat_anAMP, na.rm = TRUE)
-sd_pred_aeAMP   <- apply(pred_mat_aeAMP, 1, sd, na.rm = TRUE)
-sd_pred_anAMP   <- apply(pred_mat_anAMP, 1, sd, na.rm = TRUE)
+mean_pred_aeAMP <- rowMeans(pred_mat_aeAMP1, na.rm = TRUE)
+mean_pred_anAMP <- rowMeans(pred_mat_anAMP1, na.rm = TRUE)
+sd_pred_aeAMP   <- apply(pred_mat_aeAMP1, 1, sd, na.rm = TRUE)
+sd_pred_anAMP   <- apply(pred_mat_anAMP1, 1, sd, na.rm = TRUE)
 
 #TRY plotting with ggplot using the same dataframe as created:
 #library(ggplot2)
@@ -438,11 +445,11 @@ z1 <- ggplot(plot_df_aeAMP, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
-       y = "Concentration (mg/L)",
-       title= "AMPNO2 - Aerob ") +
+  labs(x = "Time (d)",
+       y = "% Biodegradation AMPNO2",
+       title= "Soil - Aerob ") +
   theme_bw()+
-  ylim(0, 5)+
+  ylim(0, 103)+
     theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -451,7 +458,7 @@ z1 <- ggplot(plot_df_aeAMP, aes(x = time, y = mean)) +
         legend.text=element_text(size=16),
         legend.spacing.x = unit(0.2, 'cm'),
         plot.title = element_text(size = 24, hjust = 0.5))
-    
+  
 #anaerob
 z2 <- ggplot(plot_df_anAMP, aes(x = time, y = mean)) +
   geom_ribbon(aes(ymin = lower,
@@ -462,11 +469,11 @@ z2 <- ggplot(plot_df_anAMP, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
+  labs(x = "Time (d)",
        y = " ",
-       title= "AMPNO2 - Anaerob ") +
+       title= "Soil - Anaerob ") +
   theme_bw()+
-  ylim(0, 5)+
+  ylim(0, 103)+
       theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -504,16 +511,22 @@ pred_mat_anPz <- sapply(anaerob_fitsPz, function(fit) {
   pred_full[idx] <- fit$data$predicted
   pred_full})
 
+#convert to %decay for plot
+pred_mat_anPz1 <- sweep(pred_mat_anPz, 2, pred_mat_anPz[1, ], "/") * 100
+
 pred_mat_aePz <- do.call(
   cbind,
   lapply(aerob_fitsPz, function(fit) fit$data$predicted))
+
+#convert to %decay for plot
+pred_mat_aePz1 <- sweep(pred_mat_aePz, 2, pred_mat_aePz[1, ], "/") * 100
 
 #pred_mat_an <- do.call(
 #  cbind,
 #  lapply(anaerob_fits, function(fit) fit$data$predicted))
 
-mean_pred_anPz <- rowMeans(pred_mat_anPz, na.rm = TRUE)
-sd_pred_anPz <- apply(pred_mat_anPz, 1, sd, na.rm = TRUE)
+mean_pred_anPz <- rowMeans(pred_mat_anPz1, na.rm = TRUE)
+sd_pred_anPz <- apply(pred_mat_anPz1, 1, sd, na.rm = TRUE)
 
 # common time vector
 times1pz <- aerob_fitsPz[[1]]$data$time
@@ -528,31 +541,12 @@ c(times = length(times2pz),
   sd = length(sd_pred_anPz))
 
 # mean and sd across replicates
-mean_pred_aePz <- rowMeans(pred_mat_aePz, na.rm = TRUE)
-mean_pred_anPz <- rowMeans(pred_mat_anPz, na.rm = TRUE)
-sd_pred_aePz   <- apply(pred_mat_aePz, 1, sd, na.rm = TRUE)
-sd_pred_anPz   <- apply(pred_mat_anPz, 1, sd, na.rm = TRUE)
-
-plot(times2,
-     mean_pred_anPz,
-     type = "b",
-     pch = 16,
-     ylim = range(mean_pred_an - sd_pred_an,
-                  mean_pred_an + sd_pred_an),
-     xlab = "Time",
-     ylab = "PzNO2")
-
-arrows(times2,
-       mean_pred - sd_pred,
-       times,
-       mean_pred + sd_pred,
-       angle = 90,
-       code = 3,
-       length = 0.05)
-
+mean_pred_aePz <- rowMeans(pred_mat_aePz1, na.rm = TRUE)
+mean_pred_anPz <- rowMeans(pred_mat_anPz1, na.rm = TRUE)
+sd_pred_aePz   <- apply(pred_mat_aePz1, 1, sd, na.rm = TRUE)
+sd_pred_anPz   <- apply(pred_mat_anPz1, 1, sd, na.rm = TRUE)
 
 #TRY plotting with ggplot using the same dataframe as created:
-library(ggplot2)
 
 #ALTERNATIVE 1
 plot_df_aePz <- data.frame(
@@ -579,7 +573,7 @@ ggplot(plot_df_anPz, aes(x = time, y = mean)) +
   geom_errorbar(aes(ymin = lower,
                     ymax = upper),
                 width = 0.5) +
-  labs(x = "Time",
+  labs(x = "Time (d)",
        y = "PzNO2") +
   theme_bw()
 
@@ -594,11 +588,11 @@ p1 <- ggplot(plot_df_aePz, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
-       y = "Concentration (mg/L)",
-       title= "PzNO2 - Aerob ") +
+  labs(x = "Time (d)",
+       y = "% Biodegradation Pz-NO2",
+       title= "Soil - Aerob ") +
   theme_bw()+
-  ylim(0, 5.5)+
+  ylim(0, 103)+
     theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -607,10 +601,7 @@ p1 <- ggplot(plot_df_aePz, aes(x = time, y = mean)) +
         legend.text=element_text(size=16),
         legend.spacing.x = unit(0.2, 'cm'),
         plot.title = element_text(size = 24, hjust = 0.5))
-    
-
-
-#anaerob
+  #anaerob
 p2 <- ggplot(plot_df_anPz, aes(x = time, y = mean)) +
   geom_ribbon(aes(ymin = lower,
                   ymax = upper),
@@ -620,11 +611,11 @@ p2 <- ggplot(plot_df_anPz, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
+  labs(x = "Time (d)",
        y = " ",
-       title= "PzNO2 - Anaerob ") +
+       title= "Soil - Anaerob ") +
   theme_bw()+
-  ylim(0, 5.5)+
+  ylim(0, 103)+
       theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -634,8 +625,9 @@ p2 <- ggplot(plot_df_anPz, aes(x = time, y = mean)) +
         legend.spacing.x = unit(0.2, 'cm'),
         plot.title = element_text(size = 24, hjust = 0.5))
 
+
 # 2. Combine them into 3 rows and 2 columns
-library(patchwork)
+#library(patchwork)
 patchwork::wrap_plots(p1, p2, ncol = 2)
 
 

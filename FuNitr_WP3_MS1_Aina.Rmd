@@ -375,18 +375,24 @@ waterSed_fitsMEA <- as.list(
 pred_water_fitsMEA <- do.call(cbind,
   lapply(water_fitsMEA, function(fit) fit$data$predicted))
 
+#convert to %decay for plot
+pred_water_fitsMEA1 <- sweep(pred_water_fitsMEA, 2, pred_water_fitsMEA[1, ], "/") * 100
+
 pred_waterSed_fitsMEA <- do.call(cbind,
   lapply(waterSed_fitsMEA , function(fit) fit$data$predicted))
+
+#convert to %decay for plot
+pred_waterSed_fitsMEA1 <- sweep(pred_waterSed_fitsMEA, 2, pred_waterSed_fitsMEA[1, ], "/") * 100
 
 # common time vector
 times1c <- water_fitsMEA[[1]]$data$time
 times2c <- waterSed_fitsMEA[[1]]$data$time
 
 # mean and sd across replicates
-mean_pred_water_fitsMEA <- rowMeans(pred_water_fitsMEA, na.rm = TRUE)
-mean_pred_waterSed_fitsMEA <- rowMeans(pred_waterSed_fitsMEA, na.rm = TRUE)
-sd_pred_water_fitsMEA  <- apply(pred_water_fitsMEA, 1, sd, na.rm = TRUE)
-sd_pred_waterSed_fitsMEA   <- apply(pred_waterSed_fitsMEA, 1, sd, na.rm = TRUE)
+mean_pred_water_fitsMEA <- rowMeans(pred_water_fitsMEA1, na.rm = TRUE)
+mean_pred_waterSed_fitsMEA <- rowMeans(pred_waterSed_fitsMEA1, na.rm = TRUE)
+sd_pred_water_fitsMEA  <- apply(pred_water_fitsMEA1, 1, sd, na.rm = TRUE)
+sd_pred_waterSed_fitsMEA   <- apply(pred_waterSed_fitsMEA1, 1, sd, na.rm = TRUE)
 
 #test length
 c(times = length(times1c),
@@ -421,11 +427,11 @@ w1 <- ggplot(plot_df_watMEA, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
-       y = "Concentration (mg/L)",
-       title= "MEANO2 - Water") +
+  labs(x = "Time (d)",
+       y = "% Biodegradation MEANO2",
+       title= "Lakewater (pelagic)") +
   theme_bw()+
-  #ylim(0, 8.5)+
+  ylim(0, 102)+
     theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -436,6 +442,7 @@ w1 <- ggplot(plot_df_watMEA, aes(x = time, y = mean)) +
         plot.title = element_text(size = 24, hjust = 0.5))
     
 #anaerob
+library(ggplot2)
 w2 <- ggplot(plot_df_watSedMEA, aes(x = time, y = mean)) +
   geom_ribbon(aes(ymin = lower,
                   ymax = upper),
@@ -445,11 +452,11 @@ w2 <- ggplot(plot_df_watSedMEA, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
+  labs(x = "Time (d)",
        y = " ",
-       title= "MEANO2 - Water+sediment ") +
+       title= "Lakewater+sediment (benthic)") +
   theme_bw()+
-  #ylim(0, 8.5)+
+  ylim(0, 102)+
       theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -479,6 +486,9 @@ waterSed_fitsAMP <- as.list(
 pred_water_fitsAMP <- do.call(cbind,
   lapply(water_fitsAMP, function(fit) fit$data$predicted))
 
+#convert to %decay for plot
+pred_water_fitsAMP1 <- sweep(pred_water_fitsAMP, 2, pred_water_fitsAMP[1, ], "/") * 100
+
 #pred_waterSed_fitsAMP <- do.call(cbind,
 #  lapply(waterSed_fitsAMP , function(fit) fit$data$predicted))
 
@@ -492,6 +502,8 @@ pred_mat_wsAMP <- sapply(waterSed_fitsAMP, function(fit) {
   pred_full[idx] <- fit$data$predicted
   pred_full})
 
+pred_mat_wsAMP1 <- sweep(pred_mat_wsAMP, 2, pred_mat_wsAMP[1, ], "/") * 100
+
 # common time vector
 times1d <- water_fitsAMP[[1]]$data$time
 #times2d <- waterSed_fitsAMP[[1]]$data$time
@@ -499,10 +511,10 @@ times2d <- sort(unique(unlist(
   lapply(waterSed_fitsAMP, function(fit) fit$data$time))))
 
 # mean and sd across replicates
-mean_pred_water_fitsAMP <- rowMeans(pred_water_fitsAMP, na.rm = TRUE)
-mean_pred_waterSed_fitsAMP <- rowMeans(pred_mat_wsAMP, na.rm = TRUE)
-sd_pred_water_fitsAMP  <- apply(pred_water_fitsAMP, 1, sd, na.rm = TRUE)
-sd_pred_waterSed_fitsAMP   <- apply(pred_mat_wsAMP, 1, sd, na.rm = TRUE)
+mean_pred_water_fitsAMP <- rowMeans(pred_water_fitsAMP1, na.rm = TRUE)
+mean_pred_waterSed_fitsAMP <- rowMeans(pred_mat_wsAMP1, na.rm = TRUE)
+sd_pred_water_fitsAMP  <- apply(pred_water_fitsAMP1, 1, sd, na.rm = TRUE)
+sd_pred_waterSed_fitsAMP   <- apply(pred_mat_wsAMP1, 1, sd, na.rm = TRUE)
 
 #test length
 c(times = length(times2d),
@@ -537,11 +549,11 @@ q1 <- ggplot(plot_df_watMEA, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
-       y = "Concentration (ug/L)",
-       title= "AMPNO2 - Water") +
+  labs(x = "Time (d)",
+       y = "% Biodegradation AMPNO2",
+       title= "Lakewater (pelagic)") +
   theme_bw()+
-  #ylim(0, 8.5)+
+  ylim(0, 102)+
     theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -561,11 +573,11 @@ q2 <- ggplot(plot_df_watSedAMP, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
+  labs(x = "Time (d)",
        y = " ",
-       title= "AMPNO2 - Water+sediment ") +
+       title= "Lakewater+sediment (benthic)") +
   theme_bw()+
-  #ylim(0, 8.5)+
+  ylim(0, 102)+
       theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -594,6 +606,8 @@ waterSed_fitsPz <- as.list(
 pred_water_fitsPz <- do.call(cbind,
   lapply(water_fitsPz, function(fit) fit$data$predicted))
 
+pred_water_fitsPz1 <- sweep(pred_water_fitsPz, 2, pred_water_fitsPz[1, ], "/") * 100
+
 #pred_waterSed_fitsPz <- do.call(cbind,
 #  lapply(waterSed_fitsPz , function(fit) fit$data$predicted))
 
@@ -606,6 +620,8 @@ pred_mat_wsPz <- sapply(waterSed_fitsPz, function(fit) {
   pred_full[idx] <- fit$data$predicted
   pred_full})
 
+pred_mat_wsPz1 <- sweep(pred_mat_wsPz, 2, pred_mat_wsPz[1, ], "/") * 100
+
 # common time vector
 times1e <- water_fitsPz[[1]]$data$time
 #times2c <- waterSed_fitsMEA[[1]]$data$time
@@ -613,10 +629,10 @@ times2e <- sort(unique(unlist(
   lapply(waterSed_fitsPz, function(fit) fit$data$time))))
 
 # mean and sd across replicates
-mean_pred_water_fitsPz <- rowMeans(pred_water_fitsPz, na.rm = TRUE)
-mean_pred_waterSed_fitsPz <- rowMeans(pred_mat_wsPz, na.rm = TRUE)
-sd_pred_water_fitsPz  <- apply(pred_water_fitsPz, 1, sd, na.rm = TRUE)
-sd_pred_waterSed_fitsPz   <- apply(pred_mat_wsPz, 1, sd, na.rm = TRUE)
+mean_pred_water_fitsPz <- rowMeans(pred_water_fitsPz1, na.rm = TRUE)
+mean_pred_waterSed_fitsPz <- rowMeans(pred_mat_wsPz1, na.rm = TRUE)
+sd_pred_water_fitsPz  <- apply(pred_water_fitsPz1, 1, sd, na.rm = TRUE)
+sd_pred_waterSed_fitsPz   <- apply(pred_mat_wsPz1, 1, sd, na.rm = TRUE)
 
 #test length
 c(times = length(times2e),
@@ -651,11 +667,11 @@ a1 <- ggplot(plot_df_watPz, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
-       y = "Concentration (mg/L)",
-       title= "PzNO2 - Water") +
+  labs(x = "Time (d)",
+       y = "% Biodegradation Pz-NO2",
+       title= "Lakewater (pelagic)") +
   theme_bw()+
-  ylim(0, 110)+
+  ylim(0, 102)+
     theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
@@ -675,11 +691,11 @@ a2 <- ggplot(plot_df_watSedPz, aes(x = time, y = mean)) +
             colour = "steelblue4") +
   geom_point(size = 2,
              colour = "steelblue4") +
-  labs(x = "Time (h)",
+  labs(x = "Time (d)",
        y = " ",
-       title= "PzNO2 - Water+sediment ") +
+       title= "Lakewater + sediment (benthic)") +
   theme_bw()+
-  ylim(0, 110)+
+  ylim(0, 100)+
       theme(axis.text.y = element_text(size= 18, colour="black"),
         axis.title.x = element_text(size=20),
         axis.title.y = element_text(size=20, margin=margin(0,20,0,0)),
